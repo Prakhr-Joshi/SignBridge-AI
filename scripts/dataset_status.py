@@ -30,7 +30,7 @@ RECOMMENDED_MIN_REPS_P02 = 10  # Recommended min reps for P02
 
 
 def find_dataset_files(data_dirs: List[str]) -> List[str]:
-    """Finds all JSON dataset files across specified directories."""
+    """Finds all recorded session JSON dataset files across specified directories, ignoring metadata files."""
     files = []
     for d in data_dirs:
         if os.path.exists(d):
@@ -39,8 +39,23 @@ def find_dataset_files(data_dirs: List[str]) -> List[str]:
             elif os.path.isdir(d):
                 files.extend(glob.glob(os.path.join(d, "*.json")))
                 files.extend(glob.glob(os.path.join(d, "**", "*.json"), recursive=True))
-    # Deduplicate and normalize
-    return sorted(list(set(os.path.abspath(f) for f in files)))
+
+    valid_session_files = []
+    for f in set(os.path.abspath(f) for f in files):
+        # Ignore include_metadata directory and files
+        norm_path = f.replace("\\", "/")
+        if "include_metadata" in norm_path:
+            continue
+        # Verify it is a valid session JSON file with 'sequences'
+        try:
+            with open(f, "r", encoding="utf-8") as fp:
+                data = json.load(fp)
+            if isinstance(data, dict) and "sequences" in data and isinstance(data["sequences"], list):
+                valid_session_files.append(f)
+        except Exception:
+            continue
+
+    return sorted(valid_session_files)
 
 
 def parse_and_aggregate_datasets(json_files: List[str]) -> Dict[str, Any]:
@@ -214,7 +229,7 @@ def main():
     parser.add_argument(
         "--data-dirs", 
         nargs="+", 
-        default=["training/data", "public/data", "data"],
+        default=["training/data", "public/data"],
         help="Directories to scan for session JSON files"
     )
     args = parser.parse_args()
