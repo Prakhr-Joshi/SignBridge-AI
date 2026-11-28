@@ -267,3 +267,54 @@ test('k-NN 6: Classifier Selector & Honest Fallback Status', () => {
   assert.equal(classifierManager.getActiveType(), 'knn');
   assert.equal(classifierManager.getActiveClassifier().id, 'knn-sequence-classifier');
 });
+
+test('k-NN 7: Ingestion of compact knn_samples.json schema and missing file error handling', async () => {
+  const classifier = new KnnSequenceClassifier();
+
+  // Test 1: Missing file handling
+  const loadResult = await classifier.loadModel('/non_existent_file_path.json');
+  assert.equal(loadResult, false);
+  assert.equal(classifier.getStatus(), 'model_unavailable');
+  assert.equal(classifier.isReady(), false);
+  assert.ok(classifier.getStatusMessage().includes('missing or empty'));
+
+  // Test 2: Ingest compact knn_samples schema
+  const dummyVector = Array.from({ length: 30 }, () => Array.from({ length: 137 }, () => 0.1234));
+  const compactPayload = {
+    schemaVersion: '1.0.0',
+    totalSamples: 2,
+    signers: ['P01', 'P02'],
+    classCounts: { namaste: 1, good: 1 },
+    samples: [
+      {
+        signId: 'namaste',
+        signLabel: 'Namaste',
+        signerId: 'P01',
+        sessionId: 'P01_NAMASTE_001',
+        source: 'webcam',
+        vector: dummyVector
+      },
+      {
+        signId: 'good',
+        signLabel: 'Good',
+        signerId: 'P02',
+        sessionId: 'P02_GOOD_001',
+        source: 'webcam',
+        vector: dummyVector
+      }
+    ]
+  };
+
+  const loadedCount = classifier.loadFromKnnSamples(compactPayload);
+  assert.equal(loadedCount, 2);
+  assert.equal(classifier.getSampleCount(), 2);
+  assert.deepEqual(classifier.getSigners().sort(), ['P01', 'P02']);
+  assert.equal(classifier.isReady(), true);
+  assert.equal(classifier.getStatus(), 'ready');
+
+  // Test 3: Clear samples restores model_unavailable
+  classifier.clearSamples();
+  assert.equal(classifier.getSampleCount(), 0);
+  assert.equal(classifier.isReady(), false);
+  assert.equal(classifier.getStatus(), 'model_unavailable');
+});

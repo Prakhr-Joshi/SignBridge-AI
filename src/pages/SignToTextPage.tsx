@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CameraFeed } from '../components/sign-to-text/CameraFeed';
 import { RecognitionOutput } from '../components/sign-to-text/RecognitionOutput';
+import { DatasetStatusPanel } from '../components/sign-to-text/DatasetStatusPanel';
 import { LandmarkRecorderModal } from '../components/sign-to-text/LandmarkRecorderModal';
 import { LanguageSelector } from '../components/common/LanguageSelector';
 import { DEFAULT_LANGUAGE } from '../config/languages';
@@ -98,6 +99,9 @@ export const SignToTextPage: React.FC = () => {
             cameraStatus={cameraStatus}
             detectedHandsCount={latestLandmarks?.landmarks.length ?? 0}
           />
+
+          {/* Dataset Status Mini-Panel for Demo Laptop Verification */}
+          <DatasetStatusPanel />
 
           {/* Pilot Data Collection Studio Action Card */}
           <div className="bg-gradient-to-br from-indigo-50 via-white to-slate-50 rounded-2xl border border-indigo-200 p-5 shadow-sm space-y-3">

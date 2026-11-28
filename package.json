@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:samples": "python scripts/build_knn_samples.py",
     "preview": "vite preview",
     "test": "vitest run"
   },

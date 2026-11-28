@@ -228,33 +228,77 @@ export class KnnSequenceClassifier implements ISignClassifier {
   }
 
   /**
+   * Ingests compact samples from knn_samples.json format.
+   */
+  public loadFromKnnSamples(data: any): number {
+    if (!data) return 0;
+    const samplesList = Array.isArray(data) ? data : (Array.isArray(data.samples) ? data.samples : null);
+    if (!samplesList) return 0;
+
+    let added = 0;
+    for (const item of samplesList) {
+      if (!item || !item.signId) continue;
+      const validSign = getISLSignById(item.signId);
+      if (!validSign) continue;
+
+      let flat: Float32Array;
+      if (item.flatVector instanceof Float32Array) {
+        flat = item.flatVector;
+      } else if (Array.isArray(item.flatVector)) {
+        flat = new Float32Array(item.flatVector);
+      } else if (Array.isArray(item.vector)) {
+        flat = KnnSequenceClassifier.flattenWindow(item.vector);
+      } else {
+        continue;
+      }
+
+      this.samples.push({
+        signId: validSign.id,
+        signLabel: validSign.label,
+        signerId: item.signerId || 'unknown',
+        sessionId: item.sessionId,
+        source: item.source || 'webcam',
+        flatVector: flat
+      });
+      added++;
+    }
+
+    if (added > 0) {
+      this.status = 'ready';
+      this.statusMessage = `k-NN ready with ${this.samples.length} reference samples across ${new Set(this.samples.map(s => s.signId)).size} classes.`;
+    }
+    return added;
+  }
+
+  /**
    * Clears all reference samples and resets status.
    */
   public clearSamples(): void {
     this.samples = [];
     this.status = 'model_unavailable';
-    this.statusMessage = 'No training samples loaded. Genuine ISL dataset required.';
+    this.statusMessage = 'Model not loaded: /data/knn_samples.json missing or empty. Genuine ISL dataset required.';
   }
 
   /**
-   * Loads reference samples from a dataset JSON file path or URL.
+   * Loads reference samples from /data/knn_samples.json runtime URL or candidate paths.
    */
   public async loadModel(datasetUrlOrPath?: string): Promise<boolean> {
     const candidatePaths = datasetUrlOrPath
       ? [datasetUrlOrPath]
       : [
+          '/data/knn_samples.json',
+          '/public/data/knn_samples.json',
+          'public/data/knn_samples.json',
           '/data/dataset.json',
-          '/public/data/dataset.json',
-          'training/data/dataset.json',
-          '/models/dataset.json'
+          'training/data/dataset.json'
         ];
 
     this.status = 'loading';
-    this.statusMessage = 'Loading k-NN reference dataset...';
+    this.statusMessage = 'Loading k-NN reference dataset from /data/knn_samples.json...';
 
     for (const path of candidatePaths) {
       try {
-        let dataset: ExportableDatasetSchema | null = null;
+        let dataset: any = null;
 
         // Browser fetch or Node environment
         if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
@@ -276,12 +320,25 @@ export class KnnSequenceClassifier implements ISignClassifier {
           }
         }
 
-        if (dataset && Array.isArray(dataset.sequences)) {
-          const count = this.loadFromDataset(dataset);
-          if (count > 0) {
-            this.status = 'ready';
-            this.statusMessage = `Loaded ${count} genuine k-NN samples from '${path}'.`;
-            return true;
+        if (dataset) {
+          // Check for compact knn_samples format first
+          if (dataset.samples || (Array.isArray(dataset) && dataset.length > 0 && dataset[0]?.vector)) {
+            const count = this.loadFromKnnSamples(dataset);
+            if (count > 0) {
+              this.status = 'ready';
+              this.statusMessage = `Loaded ${count} genuine k-NN samples from '${path}'.`;
+              return true;
+            }
+          }
+
+          // Fallback to full ExportableDatasetSchema format
+          if (Array.isArray(dataset.sequences)) {
+            const count = this.loadFromDataset(dataset);
+            if (count > 0) {
+              this.status = 'ready';
+              this.statusMessage = `Loaded ${count} genuine k-NN samples from '${path}'.`;
+              return true;
+            }
           }
         }
       } catch {
@@ -291,7 +348,7 @@ export class KnnSequenceClassifier implements ISignClassifier {
 
     if (this.samples.length === 0) {
       this.status = 'model_unavailable';
-      this.statusMessage = 'Reference dataset not found or contains 0 valid samples. Model training/recording pending.';
+      this.statusMessage = 'Model not loaded: /data/knn_samples.json missing or empty. Genuine ISL dataset required.';
       return false;
     }
 
