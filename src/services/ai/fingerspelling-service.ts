@@ -141,35 +141,50 @@ export class FingerspellingClassifier {
   private confirmedLetter: string | null = null;
   private confirmedConfidence: number = 0;
 
-  public async loadModel(samplesUrl: string = '/data/fingerspelling_samples.json'): Promise<boolean> {
-    try {
-      const res = await fetch(samplesUrl);
-      if (!res.ok) {
-        throw new Error(`HTTP error ${res.status} loading fingerspelling samples`);
+  public async loadModel(samplesUrl?: string): Promise<boolean> {
+    const metaEnv = typeof import.meta !== 'undefined' ? (import.meta as any).env : undefined;
+    const baseUrl = metaEnv?.BASE_URL || './';
+    const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+    const candidateUrls = samplesUrl 
+      ? [samplesUrl] 
+      : [
+          `${cleanBase}/data/fingerspelling_samples.json`,
+          './data/fingerspelling_samples.json',
+          '/data/fingerspelling_samples.json'
+        ];
+
+    for (const url of candidateUrls) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) {
+          continue;
+        }
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) {
+          continue;
+        }
+
+        this.samples = data;
+        this.isLoaded = true;
+        this.loadError = null;
+
+        // Extract unique supported letters
+        const uniqueLetters = Array.from(new Set(data.map(d => d.letter))).sort();
+        this.supportedLetters = uniqueLetters;
+        this.unsupportedLetters = ALL_ENGLISH_LETTERS.filter(l => !uniqueLetters.includes(l)).sort();
+
+        return true;
+      } catch {
+        // Try next candidate URL
       }
-      const data = await res.json();
-      if (!Array.isArray(data) || data.length === 0) {
-        throw new Error('Invalid or empty samples array in fingerspelling_samples.json');
-      }
-
-      this.samples = data;
-      this.isLoaded = true;
-      this.loadError = null;
-
-      // Extract unique supported letters
-      const uniqueLetters = Array.from(new Set(data.map(d => d.letter))).sort();
-      this.supportedLetters = uniqueLetters;
-      this.unsupportedLetters = ALL_ENGLISH_LETTERS.filter(l => !uniqueLetters.includes(l)).sort();
-
-      return true;
-    } catch (_err: unknown) {
-      this.isLoaded = false;
-      this.loadError = 'Model not loaded: predictions are not real';
-      this.samples = [];
-      this.supportedLetters = [];
-      this.unsupportedLetters = [...ALL_ENGLISH_LETTERS];
-      return false;
     }
+
+    this.isLoaded = false;
+    this.loadError = 'Model not loaded: predictions are not real';
+    this.samples = [];
+    this.supportedLetters = [];
+    this.unsupportedLetters = [...ALL_ENGLISH_LETTERS];
+    return false;
   }
 
   public setSamplesDirectly(samples: FingerspellingSample[]): void {

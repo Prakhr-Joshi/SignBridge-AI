@@ -283,12 +283,17 @@ export class KnnSequenceClassifier implements ISignClassifier {
    * Loads reference samples from /data/knn_samples.json runtime URL or candidate paths.
    */
   public async loadModel(datasetUrlOrPath?: string): Promise<boolean> {
+    const metaEnv = typeof import.meta !== 'undefined' ? (import.meta as any).env : undefined;
+    const baseUrl = metaEnv?.BASE_URL || './';
+    const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
     const candidatePaths = datasetUrlOrPath
       ? [datasetUrlOrPath]
       : [
+          `${cleanBase}/data/knn_samples.json`,
+          './data/knn_samples.json',
           '/data/knn_samples.json',
-          '/public/data/knn_samples.json',
           'public/data/knn_samples.json',
+          '/public/data/knn_samples.json',
           '/data/dataset.json',
           'training/data/dataset.json'
         ];
