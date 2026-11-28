@@ -100,3 +100,4 @@ Thumbs.db
 *.swo
 
 fingerspelling_extra/
+.vercel/
