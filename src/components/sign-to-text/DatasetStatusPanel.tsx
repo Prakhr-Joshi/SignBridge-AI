@@ -5,9 +5,10 @@ import { ISL_VOCABULARY } from '../../config/isl-vocabulary';
 
 interface DatasetStatusPanelProps {
   className?: string;
+  onStatusChange?: () => void;
 }
 
-export const DatasetStatusPanel: React.FC<DatasetStatusPanelProps> = ({ className = '' }) => {
+export const DatasetStatusPanel: React.FC<DatasetStatusPanelProps> = ({ className = '', onStatusChange }) => {
   const knnClassifier = classifierManager.getKnnClassifier();
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -28,8 +29,9 @@ export const DatasetStatusPanel: React.FC<DatasetStatusPanelProps> = ({ classNam
       setSigners(knnClassifier.getSigners());
       setClassDistribution(knnClassifier.getClassDistribution());
       setIsLoading(false);
+      onStatusChange?.();
     }
-  }, [knnClassifier]);
+  }, [knnClassifier, onStatusChange]);
 
   useEffect(() => {
     refreshStatus();

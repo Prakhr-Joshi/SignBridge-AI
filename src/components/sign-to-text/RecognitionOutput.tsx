@@ -42,9 +42,11 @@ export const RecognitionOutput: React.FC<RecognitionOutputProps> = ({
 }) => {
   const [internalOutput, setInternalOutput] = useState<string>('');
   const [copied, setCopied] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [activeClassifierType, setActiveClassifierType] = useState<ClassifierType>(
     classifierManager.getActiveType()
   );
+  const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   const activeClassifier = classifierManager.getActiveClassifier();
   const classifierStatus = propClassifierStatus ?? activeClassifier.getStatus();
@@ -73,6 +75,21 @@ export const RecognitionOutput: React.FC<RecognitionOutputProps> = ({
     navigator.clipboard.writeText(displayOutput);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleSpeak = () => {
+    if (!displayOutput || !speechSupported) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(displayOutput);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
   };
 
   return (
@@ -248,12 +265,21 @@ export const RecognitionOutput: React.FC<RecognitionOutputProps> = ({
           <Button
             variant="outline"
             size="sm"
-            disabled={!displayOutput}
-            icon={<Volume2 className="w-3.5 h-3.5" />}
-            title="Speech synthesis (disabled until recognition model is active)"
-            aria-label="Speech synthesis unavailable"
+            disabled={!displayOutput || !speechSupported}
+            onClick={handleSpeak}
+            icon={<Volume2 className={`w-3.5 h-3.5 ${isSpeaking ? 'text-indigo-600 animate-pulse' : ''}`} />}
+            title={
+              !speechSupported
+                ? 'Speech synthesis is not supported in this browser'
+                : displayOutput
+                ? isSpeaking
+                  ? 'Stop speaking'
+                  : 'Speak recognized text'
+                : 'Output is empty'
+            }
+            aria-label={isSpeaking ? 'Stop speech synthesis' : 'Speak recognized text'}
           >
-            Speak (TTS)
+            {isSpeaking ? 'Stop TTS' : 'Speak (TTS)'}
           </Button>
         </div>
 

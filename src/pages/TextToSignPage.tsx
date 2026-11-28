@@ -6,7 +6,7 @@ import { LanguageSelector } from '../components/common/LanguageSelector';
 import { DEFAULT_LANGUAGE } from '../config/languages';
 import { SupportedLanguage } from '../types';
 import { ISLSignDefinition } from '../config/isl-vocabulary';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, AlertTriangle } from 'lucide-react';
 
 export const TextToSignPage: React.FC = () => {
   const [selectedLanguage, setSelectedLanguage] = useState<SupportedLanguage>(DEFAULT_LANGUAGE);
@@ -49,6 +49,22 @@ export const TextToSignPage: React.FC = () => {
             selectedLanguage={selectedLanguage}
             onSelectLanguage={setSelectedLanguage}
           />
+        </div>
+      </div>
+
+      {/* Work in Progress Notice */}
+      <div
+        role="alert"
+        className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 shadow-sm"
+      >
+        <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+        <div className="space-y-0.5">
+          <h2 className="text-sm font-bold text-amber-950">
+            Still working on Text to Sign
+          </h2>
+          <p className="text-xs text-amber-800 leading-relaxed">
+            This feature is still under active development. Sign demonstrations and full sentence synthesis are incomplete and may show missing-media fallbacks.
+          </p>
         </div>
       </div>
 
