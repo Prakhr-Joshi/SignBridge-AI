@@ -143,7 +143,8 @@ export type TranslationMatchStatus =
   | 'fully_supported'
   | 'template_matched'
   | 'partially_supported'
-  | 'unsupported';
+  | 'unsupported'
+  | 'empty';
 
 export interface MatchedSignItem {
   sign: ISLSignDefinition;
@@ -160,6 +161,8 @@ export interface TextToSignResult {
   matchedSigns: MatchedSignItem[];
   glossSequence: string[];
   unsupportedTokens: string[];
+  templateName?: string;
+  templateReference?: string;
   mediaUrls?: string[];
   timestamp: number;
 }

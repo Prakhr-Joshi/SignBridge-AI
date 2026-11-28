@@ -117,8 +117,8 @@ export class TextToSignService implements ITextToSignService {
     return text
       .trim()
       .toLowerCase()
-      // Replace punctuation like commas, periods, exclamation points, quotes, dashes with space
-      .replace(/[.,/#!$%^&*;:{}=\-_`~()?"'–—]/g, ' ')
+      // Replace Latin and Hindi punctuation with spaces while preserving Latin/Devanagari letters
+      .replace(/[.,/#!$%^&*;:{}=\-_`~()?"'–—।॥“”‘’<>@+]/g, ' ')
       // Collapse multiple whitespace
       .replace(/\s+/g, ' ')
       .trim();
@@ -238,10 +238,12 @@ export class TextToSignService implements ITextToSignService {
         normalizedText,
         status: 'template_matched',
         statusLabel: `Template Matched: ${templateMatch.name}`,
-        statusNotice: `Prototype phrase template match. Verified against ${templateMatch.curriculumReference}. Note: Prototype template match, not complete autonomous ISL grammatical synthesis.`,
+        statusNotice: `Prototype phrase template match. Verified against ${templateMatch.curriculumReference}. Note: Experimental phrase template match, not complete autonomous ISL grammatical synthesis.`,
         matchedSigns,
         glossSequence,
         unsupportedTokens: [],
+        templateName: templateMatch.name,
+        templateReference: templateMatch.curriculumReference,
         timestamp
       };
     }
@@ -254,7 +256,7 @@ export class TextToSignService implements ITextToSignService {
     const unsupportedTokens: string[] = [];
     
     // Stop words that are grammatical connectors in English but not lexical signs
-    const grammaticalConnectors = new Set(['and', 'the', 'a', 'an', 'please', 'to', 'is', 'are', 'am']);
+    const grammaticalConnectors = new Set(['and', 'the', 'a', 'an', 'to', 'is', 'are', 'am']);
 
     let i = 0;
     while (i < tokens.length) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Film, 
   RotateCcw, 
@@ -9,7 +9,9 @@ import {
   ChevronLeft, 
   ChevronRight,
   Layers,
-  BookOpen
+  BookOpen,
+  VideoOff,
+  Keyboard
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { ISLSignDefinition } from '../../config/isl-vocabulary';
@@ -30,6 +32,11 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
   onSelectVocabularySign
 }) => {
   const [currentSignIndex, setCurrentSignIndex] = useState<number>(0);
+  const [videoError, setVideoError] = useState<boolean>(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0);
+  const [isLooping, setIsLooping] = useState<boolean>(true);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   // Compute structured translation result using TextToSignService
   const translationResult = useMemo<TextToSignResult | null>(() => {
@@ -37,10 +44,18 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
     return textToSignService.translate(lastSubmittedText);
   }, [lastSubmittedText]);
 
-  // Reset sequence index whenever submitted text changes
+  // Reset sequence index and video state whenever submitted text changes
   useEffect(() => {
     setCurrentSignIndex(0);
+    setVideoError(false);
   }, [lastSubmittedText]);
+
+  // Update playback speed when rate changes
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.playbackRate = playbackSpeed;
+    }
+  }, [playbackSpeed, currentSignIndex]);
 
   const matchedSigns = translationResult?.matchedSigns ?? [];
   const totalSigns = matchedSigns.length;
@@ -49,14 +64,35 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
 
   const handlePrevSign = () => {
     setCurrentSignIndex((prev) => Math.max(0, prev - 1));
+    setVideoError(false);
   };
 
   const handleNextSign = () => {
     setCurrentSignIndex((prev) => Math.min(totalSigns - 1, prev + 1));
+    setVideoError(false);
+  };
+
+  // Keyboard navigation for sequence navigation (Left/Right arrows)
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (totalSigns <= 1) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      handlePrevSign();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      handleNextSign();
+    }
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col h-full">
+    <div 
+      ref={containerRef}
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      role="region"
+      aria-label="Indian Sign Language Demonstration View"
+      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col h-full focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+    >
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
@@ -65,7 +101,7 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
           </div>
           <div>
             <h3 className="font-semibold text-slate-800 text-sm">Sign Demonstration View</h3>
-            <p className="text-[11px] text-slate-500">Output: {selectedLanguageName}</p>
+            <p className="text-[11px] text-slate-500">Target Output: {selectedLanguageName}</p>
           </div>
         </div>
 
@@ -84,7 +120,7 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
       </div>
 
       {/* Main Display Container */}
-      <div className="my-4 flex-1 min-h-[300px] bg-slate-900 rounded-xl overflow-hidden border border-slate-800 relative flex flex-col justify-between p-5 text-left">
+      <div className="my-4 flex-1 min-h-[340px] bg-slate-900 rounded-xl overflow-hidden border border-slate-800 relative flex flex-col justify-between p-5 text-left">
         {lastSubmittedText && translationResult ? (
           <div className="w-full space-y-4">
             {/* Input Header & Translation Status Strip */}
@@ -129,23 +165,31 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
 
             {/* Sequence Gloss Strip (When multi-sign sequence exists) */}
             {totalSigns > 1 && (
-              <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/50 space-y-1.5">
+              <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/50 space-y-2">
                 <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium">
                   <span className="flex items-center gap-1">
                     <Layers className="w-3.5 h-3.5 text-indigo-400" />
                     ISL Gloss Sequence:
                   </span>
-                  <span>Click sign to inspect</span>
+                  <span className="flex items-center gap-1 text-[10px] text-slate-400">
+                    <Keyboard className="w-3 h-3 text-slate-400" />
+                    Navigate with ← / → keys
+                  </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Sign sequence tabs">
                   {matchedSigns.map((item, idx) => (
                     <button
                       key={idx}
                       type="button"
-                      onClick={() => setCurrentSignIndex(idx)}
+                      role="tab"
+                      aria-selected={idx === currentSignIndex}
+                      onClick={() => {
+                        setCurrentSignIndex(idx);
+                        setVideoError(false);
+                      }}
                       className={`text-xs px-2.5 py-1 rounded-lg border font-mono font-semibold transition-all ${
                         idx === currentSignIndex
-                          ? 'bg-indigo-600 text-white border-indigo-400 shadow-sm ring-2 ring-indigo-400/40'
+                          ? 'bg-indigo-600 text-white border-indigo-400 shadow-sm ring-2 ring-indigo-400/50'
                           : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white'
                       }`}
                       aria-label={`Jump to sign ${idx + 1}: ${item.sign.label}`}
@@ -157,29 +201,95 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
               </div>
             )}
 
-            {/* Active Sign Card */}
+            {/* Active Sign Presentation Card */}
             {currentSign ? (
               <div className="p-4 bg-emerald-950/40 border border-emerald-800/60 rounded-xl text-left space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                  <div className="flex items-center gap-2">
+                {/* Sign Title & Badges */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                    <span className="text-white text-sm font-bold">
+                    <span className="text-white text-base font-bold">
                       {currentSign.label} ({currentSign.hindiLabel})
                     </span>
                     <span className="text-[10px] bg-emerald-900/80 text-emerald-300 px-2 py-0.5 rounded border border-emerald-700/50 uppercase font-mono">
-                      {currentSign.id}
+                      ID: {currentSign.id}
+                    </span>
+                    <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700 capitalize">
+                      {currentSign.category.replace('_', ' ')}
                     </span>
                   </div>
 
-                  <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">
+                  <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700 truncate max-w-xs">
                     {currentSign.officialSourceNote}
                   </span>
                 </div>
 
+                {/* Video Demonstration or Verified Fallback */}
+                {currentSign.videoUrl && !videoError ? (
+                  <div className="space-y-2 bg-black/60 p-2.5 rounded-xl border border-slate-800">
+                    <video
+                      ref={videoRef}
+                      src={currentSign.videoUrl}
+                      controls
+                      playsInline
+                      loop={isLooping}
+                      onError={() => setVideoError(true)}
+                      className="w-full max-h-56 object-contain rounded-lg bg-black"
+                      aria-label={`Visual demonstration video for ${currentSign.label}`}
+                    />
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                      <div className="flex items-center gap-2">
+                        <span>Speed:</span>
+                        {[0.5, 0.75, 1.0].map((speed) => (
+                          <button
+                            key={speed}
+                            type="button"
+                            onClick={() => setPlaybackSpeed(speed)}
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                              playbackSpeed === speed
+                                ? 'bg-indigo-600 text-white border-indigo-400'
+                                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                            }`}
+                          >
+                            {speed}x
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setIsLooping(!isLooping)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                          isLooping
+                            ? 'bg-emerald-900/80 text-emerald-300 border-emerald-700'
+                            : 'bg-slate-800 text-slate-400 border-slate-700'
+                        }`}
+                      >
+                        {isLooping ? 'Loop: ON' : 'Loop: OFF'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  /* Honest Missing-Media Fallback */
+                  <div className="p-3 bg-slate-900/90 rounded-xl border border-slate-700/80 flex items-start gap-3 text-slate-300">
+                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 flex-shrink-0 mt-0.5">
+                      <VideoOff className="w-4 h-4" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold text-amber-300">
+                        Visual demonstration unavailable for this sign.
+                      </p>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        Authentic video demonstration has not yet been licensed or recorded for this entry. Verified articulation instructions and curriculum standards are displayed below to avoid misleading or synthetic representations.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {/* Articulation Instructions */}
-                <div className="bg-slate-900/60 p-3 rounded-lg border border-emerald-900/40 text-xs text-emerald-100/90 leading-relaxed">
+                <div className="bg-slate-900/80 p-3 rounded-lg border border-emerald-900/40 text-xs text-emerald-100/90 leading-relaxed">
                   <p className="font-semibold text-emerald-300 text-[11px] uppercase tracking-wider mb-1">
-                    Articulation Prompt:
+                    Official ISLRTC Articulation Prompt:
                   </p>
                   <p>{currentSign.instructionPrompt}</p>
                 </div>
@@ -187,31 +297,35 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
                 {/* Requirements & Dynamics */}
                 <div className="flex flex-wrap items-center gap-3 text-[11px] text-emerald-300/80">
                   <span>
-                    Requirement: <strong className="text-white capitalize">{currentSign.handRequirement.replace('_', ' ')}</strong>
+                    Hand Configuration: <strong className="text-white capitalize">{currentSign.handRequirement.replace('_', ' ')}</strong>
                   </span>
                   <span>•</span>
                   <span>
-                    Motion: <strong className="text-white capitalize">{currentSign.motionType}</strong>
+                    Motion Dynamic: <strong className="text-white capitalize">{currentSign.motionType}</strong>
                   </span>
                   {currentSign.regionalVariantNote && (
                     <>
                       <span>•</span>
                       <span className="text-amber-300">
-                        Variant: {currentSign.regionalVariantNote}
+                        Regional Variant: {currentSign.regionalVariantNote}
                       </span>
                     </>
                   )}
                 </div>
 
+                {/* Vocabulary Explorer deep link */}
                 {onSelectVocabularySign && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectVocabularySign(currentSign)}
-                    className="mt-1 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline inline-flex items-center gap-1"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    <span>View in Vocabulary Explorer $\rightarrow$</span>
-                  </button>
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => onSelectVocabularySign(currentSign)}
+                      className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline inline-flex items-center gap-1 transition-colors"
+                      aria-label={`Inspect ${currentSign.label} in Vocabulary Explorer`}
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>Inspect complete sign specifications in Vocabulary Explorer →</span>
+                    </button>
+                  </div>
                 )}
               </div>
             ) : (
@@ -237,6 +351,9 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
                 <span className="text-amber-400 font-semibold block text-[11px]">
                   Unsupported Words in Phrase (Skipped):
                 </span>
+                <p className="text-[11px] text-amber-200/70">
+                  The following words are outside the current 10-sign vocabulary and were not translated into sign tokens:
+                </p>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {translationResult.unsupportedTokens.map((tok, idx) => (
                     <span key={idx} className="bg-amber-900/50 text-amber-200 px-2 py-0.5 rounded text-[10px] font-mono border border-amber-700/50">
@@ -250,33 +367,36 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
             {/* Sequence Navigation Controls (When multi-sign sequence exists) */}
             {totalSigns > 1 && (
               <div className="pt-2 flex items-center justify-between border-t border-slate-800 text-xs text-slate-300">
-                <Button
-                  variant="outline"
-                  size="sm"
+                <button
+                  type="button"
                   onClick={handlePrevSign}
                   disabled={currentSignIndex === 0}
-                  icon={<ChevronLeft className="w-3.5 h-3.5" />}
-                  className="bg-slate-800 border-slate-700 text-white hover:bg-slate-700 disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   aria-label="Previous sign in sequence"
                 >
-                  Previous
-                </Button>
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Previous</span>
+                </button>
 
-                <span className="font-semibold text-slate-300 text-xs">
-                  Sign {currentSignIndex + 1} of {totalSigns}
-                </span>
+                <div className="flex flex-col items-center">
+                  <span className="font-semibold text-white text-xs">
+                    Sign {currentSignIndex + 1} of {totalSigns}
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    {currentSign ? currentSign.label : ''}
+                  </span>
+                </div>
 
-                <Button
-                  variant="outline"
-                  size="sm"
+                <button
+                  type="button"
                   onClick={handleNextSign}
                   disabled={currentSignIndex === totalSigns - 1}
-                  icon={<ChevronRight className="w-3.5 h-3.5" />}
-                  className="bg-slate-800 border-slate-700 text-white hover:bg-slate-700 disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   aria-label="Next sign in sequence"
                 >
-                  Next
-                </Button>
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
 
@@ -302,7 +422,7 @@ export const SignDisplayPlaceholder: React.FC<SignDisplayPlaceholderProps> = ({
 
         {/* Footer Pipeline Info */}
         <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-          <span>Pipeline: Natural Language $\rightarrow$ Lexical Gloss $\rightarrow$ Curriculum Prompt</span>
+          <span>Pipeline: Natural Language → Lexical Gloss → Curriculum Prompt</span>
           <span className="text-emerald-400 font-semibold">Verified Lexicon Active</span>
         </div>
       </div>
