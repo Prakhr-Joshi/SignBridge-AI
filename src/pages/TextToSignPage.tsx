@@ -28,17 +28,17 @@ export const TextToSignPage: React.FC = () => {
   return (
     <div className="space-y-8 py-4">
       {/* Page Title & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-50 text-sky-700 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant text-light-primary dark:text-dark-primary font-label text-label-sm mb-3">
             <span>Direction B</span>
             <span>•</span>
             <span>Text to Sign Synthesis</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface tracking-tight">
             Text to Sign Translation
           </h1>
-          <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 max-w-2xl">
             Convert written text or spoken words into grammatically mapped Indian Sign Language glosses and visual sign demonstrations.
           </p>
         </div>
@@ -55,14 +55,14 @@ export const TextToSignPage: React.FC = () => {
       {/* Work in Progress Notice */}
       <div
         role="alert"
-        className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 shadow-sm"
+        className="flex items-start gap-3 p-4 rounded-lg bg-light-secondary-container/20 dark:bg-dark-secondary-container/20 border border-light-secondary/40 dark:border-dark-secondary/40 text-light-on-surface dark:text-dark-on-surface shadow-sm"
       >
-        <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+        <AlertTriangle className="w-5 h-5 text-light-secondary dark:text-dark-secondary flex-shrink-0 mt-0.5" />
         <div className="space-y-0.5">
-          <h2 className="text-sm font-bold text-amber-950">
+          <h2 className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
             Still working on Text to Sign
           </h2>
-          <p className="text-xs text-amber-800 leading-relaxed">
+          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
             This feature is still under active development. Sign demonstrations and full sentence synthesis are incomplete and may show missing-media fallbacks.
           </p>
         </div>
@@ -78,31 +78,31 @@ export const TextToSignPage: React.FC = () => {
           />
 
           {/* Educational Card: Understanding ISL Grammar */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-              <BookOpen className="w-4 h-4 text-indigo-600" />
+          <div className="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest rounded-lg border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-5 shadow-sm space-y-4">
+            <h4 className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface uppercase tracking-wider flex items-center gap-1.5">
+              <BookOpen className="w-4 h-4 text-light-primary dark:text-dark-primary" />
               Linguistic Note: Indian Sign Language Grammar
             </h4>
 
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Indian Sign Language is an independent language with its own morphology and syntax, not an encoded transliteration of English or Hindi:
             </p>
 
-            <div className="space-y-2 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span className="font-semibold text-slate-800 block mb-1">
+            <div className="space-y-2.5 text-xs">
+              <div className="p-3.5 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+                <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface block mb-1">
                   Word Order: Subject - Object - Verb (SOV)
                 </span>
-                <p className="text-slate-500 text-[11px] leading-relaxed">
-                  English uses <em>S-V-O</em> ("I drink water"), whereas ISL follows <em>S-O-V</em> ("ME WATER DRINK"). SignBridge AI will use rule-based tokenization to re-order English input into ISL grammatical sequences.
+                <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant text-xs leading-relaxed">
+                  English uses <em>S-V-O</em> ("I drink water"), whereas ISL follows <em>S-O-V</em> ("ME WATER DRINK"). SignBridge AI uses rule-based tokenization to re-order English input into ISL grammatical sequences.
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span className="font-semibold text-slate-800 block mb-1">
+              <div className="p-3.5 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+                <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface block mb-1">
                   Non-Manual Features (NMFs)
                 </span>
-                <p className="text-slate-500 text-[11px] leading-relaxed">
+                <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant text-xs leading-relaxed">
                   Head tilts, raised eyebrows, and mouth shapes change statements into questions ("Are you hungry?" vs "You are hungry").
                 </p>
               </div>

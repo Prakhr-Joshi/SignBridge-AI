@@ -15,18 +15,18 @@ export const SignToTextPage: React.FC = () => {
   return (
     <div className="space-y-8 py-4">
       {/* Page Title & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant text-light-primary dark:text-dark-primary font-label text-label-sm mb-3">
             <span>Direction A</span>
             <span>•</span>
             <span>Vision to Text</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface tracking-tight">
             Sign to Text Translation
           </h1>
-          <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Live webcam capture and gesture tracking pipeline for translating sign language into readable text and synthesized speech.
+          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 max-w-2xl">
+            Live webcam capture and hand landmark tracking for translating Indian Sign Language into readable text directly in your browser.
           </p>
         </div>
 
@@ -43,33 +43,33 @@ export const SignToTextPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Camera Feed Studio (7 cols on large) */}
         <div className="lg:col-span-7 space-y-4">
-          <CameraFeed 
+          <CameraFeed
             onStatusChange={setCameraStatus}
             onLandmarksDetected={setLatestLandmarks}
           />
 
           {/* Guide Tips for User */}
-          <div className="bg-slate-100/70 border border-slate-200 rounded-xl p-4 text-xs text-slate-600 space-y-2">
-            <h4 className="font-semibold text-slate-800 flex items-center gap-1.5">
-              <Hand className="w-4 h-4 text-indigo-600" />
+          <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant/40 dark:border-dark-outline-variant/40 rounded-lg p-5 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant space-y-3">
+            <h4 className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface flex items-center gap-2 uppercase tracking-wider">
+              <Hand className="w-4 h-4 text-light-primary dark:text-dark-primary" />
               Optimal Signing Setup Guide
             </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-600">
-              <div className="flex items-start gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-success dark:text-dark-primary flex-shrink-0 mt-0.5" />
                 <span>Keep your upper torso and hands clearly in frame.</span>
               </div>
-              <div className="flex items-start gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-success dark:text-dark-primary flex-shrink-0 mt-0.5" />
                 <span>Ensure front lighting to avoid shadows on fingers.</span>
               </div>
-              <div className="flex items-start gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-success dark:text-dark-primary flex-shrink-0 mt-0.5" />
                 <span>Plain, solid background improves landmark detection.</span>
               </div>
-              <div className="flex items-start gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
-                <span>ISL relies on two hands and facial expressions.</span>
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-success dark:text-dark-primary flex-shrink-0 mt-0.5" />
+                <span>Hold each sign steadily for stability confirmation.</span>
               </div>
             </div>
           </div>
@@ -77,7 +77,7 @@ export const SignToTextPage: React.FC = () => {
 
         {/* Right Column: Direct Sign-to-Text Output & Controls (5 cols on large) */}
         <div className="lg:col-span-5 space-y-6">
-          <FingerspellingPanel 
+          <FingerspellingPanel
             latestLandmarks={latestLandmarks}
             cameraStatus={cameraStatus}
           />
