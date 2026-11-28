@@ -51,11 +51,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             </Button>
 
             <Button
-              variant="outline"
+              variant="secondary"
               size="lg"
-              icon={<MessageSquareText className="w-5 h-5 text-indigo-300" />}
+              icon={<MessageSquareText className="w-5 h-5 text-indigo-600" />}
               onClick={() => onNavigate('text-to-sign')}
-              className="bg-slate-900/80 text-white border-slate-700 hover:bg-slate-800 hover:border-slate-600"
+              className="bg-white text-slate-900 hover:bg-slate-100 hover:text-slate-950 border border-slate-200 font-semibold shadow-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-950"
             >
               Text to Sign
             </Button>

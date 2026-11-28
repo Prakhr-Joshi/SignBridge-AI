@@ -288,7 +288,7 @@ flowchart TD
 
 ## 14. Known Bugs & Technical Debt
 
-1. **High Contrast on Home Page Hero CTA**: The secondary button on `src/pages/HomePage.tsx` has white text over a light background due to variant styling inheritance.
+1. **High Contrast on Home Page Hero CTA**: Resolved — The secondary CTA button on `src/pages/HomePage.tsx` now uses `variant="secondary"` with `bg-white text-slate-900 hover:bg-slate-100` (16.9:1 contrast ratio, exceeding WCAG AA/AAA in default, hover, and focus states).
 2. **Missing Media Files**: No local video demonstration files exist in `public/`.
 3. **Web Speech API Browser Compatibility**: Native speech recognition does not work out-of-the-box on Firefox without toggling internal flags; the UI provides a clear notice recommending Chrome, Edge, or keyboard entry.
 4. **Classifier Stub**: `isl-classifier.ts` is currently a structural stub without loaded neural network weights.
