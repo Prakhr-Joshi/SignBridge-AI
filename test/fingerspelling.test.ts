@@ -153,4 +153,42 @@ describe('Fingerspelling Service & Feature Normalizer', () => {
     expect(state3.currentLetter).toBe('A');
     expect(state3.stabilityProgress).toBe(1.0);
   });
+
+  it('Requirement: Webcam evaluation marks letters with <50% test accuracy as UNSUPPORTED', () => {
+    const classifier = new FingerspellingClassifier();
+    
+    const handA = [makeSyntheticHand(0.5, 0.5, 0.0)];
+    const mockA = normalizeFingerspellingFrame(handA)!;
+
+    const handB = [makeSyntheticHand(0.1, 0.8, 0.2, 0.5)];
+    const mockB = normalizeFingerspellingFrame(handB)!;
+
+    // Train with A and B
+    classifier.setSamplesDirectly([
+      ...Array(15).fill(0).map(() => ({ letter: 'A', source: 'kaggle_soumya', features: mockA })),
+      ...Array(15).fill(0).map(() => ({ letter: 'B', source: 'github_ayesha', features: mockB })),
+    ]);
+
+    // Test with webcam captures:
+    // Letter A: 4/4 correct (100%)
+    // Letter B: 1/4 correct, 3 wrong (25% < 50% -> unsupported)
+    const webcamTestSet: FingerspellingSample[] = [
+      { letter: 'A', source: 'webcam', signerId: 'P01', features: mockA },
+      { letter: 'A', source: 'webcam', signerId: 'P01', features: mockA },
+      { letter: 'A', source: 'webcam', signerId: 'P01', features: mockA },
+      { letter: 'A', source: 'webcam', signerId: 'P01', features: mockA },
+      { letter: 'B', source: 'webcam', signerId: 'P01', features: mockB }, // 1 correct
+      { letter: 'B', source: 'webcam', signerId: 'P01', features: mockA }, // wrong (predicted A)
+      { letter: 'B', source: 'webcam', signerId: 'P01', features: mockA }, // wrong (predicted A)
+      { letter: 'B', source: 'webcam', signerId: 'P01', features: mockA }, // wrong (predicted A)
+    ];
+
+    const report = classifier.evaluateWebcamSamples(webcamTestSet);
+    expect(report.totalTested).toBe(8);
+    expect(report.overallAccuracy).toBe(5 / 8); // 62.5%
+    expect(report.perLetterAccuracy['A'].accuracy).toBe(1.0);
+    expect(report.perLetterAccuracy['B'].accuracy).toBe(0.25);
+    expect(report.unsupportedLetters).toContain('B');
+    expect(report.unsupportedLetters).not.toContain('A');
+  });
 });

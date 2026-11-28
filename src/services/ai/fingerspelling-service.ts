@@ -29,6 +29,16 @@ export const ALL_ENGLISH_LETTERS = [
 export interface FingerspellingSample {
   letter: string;
   features: number[];
+  source?: string;
+  signerId?: string;
+}
+
+export interface WebcamEvaluationReport {
+  overallAccuracy: number;
+  totalTested: number;
+  perLetterAccuracy: Record<string, { correct: number; total: number; accuracy: number }>;
+  confusionMatrix: Record<string, Record<string, number>>;
+  unsupportedLetters: string[];
 }
 
 export interface FramePrediction {
@@ -271,6 +281,47 @@ export class FingerspellingClassifier {
       confidence,
       distance: minDistance,
       isUnknown: false
+    };
+  }
+
+  /**
+   * Evaluates reference model against held-out webcam captures.
+   */
+  public evaluateWebcamSamples(testSamples: FingerspellingSample[]): WebcamEvaluationReport {
+    let correct = 0;
+    const perLetter: Record<string, { correct: number; total: number; accuracy: number }> = {};
+    const matrix: Record<string, Record<string, number>> = {};
+
+    for (const test of testSamples) {
+      const actual = test.letter.toUpperCase();
+      if (!perLetter[actual]) {
+        perLetter[actual] = { correct: 0, total: 0, accuracy: 0 };
+        matrix[actual] = {};
+      }
+      perLetter[actual].total++;
+
+      const pred = this.predictSingleVector(test.features);
+      const predicted = pred.isUnknown || !pred.letter ? 'UNKNOWN' : pred.letter;
+      matrix[actual][predicted] = (matrix[actual][predicted] || 0) + 1;
+
+      if (predicted === actual) {
+        correct++;
+        perLetter[actual].correct++;
+      }
+    }
+
+    for (const l in perLetter) {
+      perLetter[l].accuracy = perLetter[l].total > 0 ? perLetter[l].correct / perLetter[l].total : 0;
+    }
+
+    const unsupported = Object.keys(perLetter).filter(l => perLetter[l].accuracy < 0.5);
+
+    return {
+      overallAccuracy: testSamples.length > 0 ? correct / testSamples.length : 0,
+      totalTested: testSamples.length,
+      perLetterAccuracy: perLetter,
+      confusionMatrix: matrix,
+      unsupportedLetters: unsupported
     };
   }
 
