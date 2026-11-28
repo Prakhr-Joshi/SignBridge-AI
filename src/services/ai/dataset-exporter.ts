@@ -15,6 +15,22 @@ export interface DatasetExportOptions {
   datasetId?: string;
   vocabularyVersion?: string;
   exportedAt?: string;
+  source?: string;
+  schemaVersion?: '1.0.0' | '1.1.0';
+}
+
+/**
+ * Generates canonical export filename: signbridge_<signerId>_<sign>_<date>.json
+ */
+export function generateExportFilename(
+  signerId: string,
+  signId: string,
+  date: string | Date = new Date()
+): string {
+  const dateStr = typeof date === 'string' ? date : date.toISOString().slice(0, 10);
+  const cleanSigner = (signerId || 'unknown').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+  const cleanSign = (signId || 'sign').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  return `signbridge_${cleanSigner}_${cleanSign}_${dateStr}.json`;
 }
 
 /**
@@ -40,8 +56,8 @@ export function buildExportableDataset(
     }
   });
 
-  return {
-    schemaVersion: '1.0.0',
+  const schema: ExportableDatasetSchema = {
+    schemaVersion: options.schemaVersion ?? '1.0.0',
     datasetId: options.datasetId ?? `SIGNBRIDGE_ISL_DATASET_${Date.now()}`,
     vocabularyVersion: options.vocabularyVersion ?? ISL_VOCABULARY_VERSION,
     exportedAt: options.exportedAt ?? new Date().toISOString(),
@@ -51,6 +67,12 @@ export function buildExportableDataset(
     classCounts,
     sequences
   };
+
+  if (options.source || options.schemaVersion === '1.1.0') {
+    schema.source = options.source ?? 'webcam';
+  }
+
+  return schema;
 }
 
 /**

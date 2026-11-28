@@ -9,12 +9,13 @@ import {
  */
 export const QUALITY_THRESHOLDS = {
   MIN_DURATION_MS: 700,
-  MAX_DURATION_MS: 1500,
+  MAX_DURATION_MS: 2000,
   MAX_FRAME_GAP_MS: 150,
   MIN_RAW_FRAMES: 15,
-  MAX_MISSING_HAND_RATIO: 0.50,
+  MIN_AVERAGE_FPS: 20,
+  MAX_MISSING_HAND_RATIO: 0.20,
   DEFAULT_TARGET_STEPS: 30,
-  DEFAULT_TARGET_DURATION_MS: 1000
+  DEFAULT_TARGET_DURATION_MS: 1500
 } as const;
 
 export class LandmarkFrameBuffer {
@@ -112,6 +113,9 @@ export class LandmarkFrameBuffer {
     }
 
     const averageFps = elapsedMs > 0 ? (frames.length / (elapsedMs / 1000)) : 0;
+    if (averageFps < QUALITY_THRESHOLDS.MIN_AVERAGE_FPS) {
+      reasons.push(`Average FPS too low: ${averageFps.toFixed(1)} FPS (minimum: ${QUALITY_THRESHOLDS.MIN_AVERAGE_FPS} FPS)`);
+    }
 
     return {
       isValid: reasons.length === 0,

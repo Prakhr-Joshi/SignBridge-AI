@@ -280,7 +280,7 @@ flowchart TD
 
 ## 13. Tests & Build Status
 
-- **Unit & Integration Tests**: **70 / 70 tests passed (100% pass rate)**:
+- **Unit & Integration Tests**: **78 / 78 tests passed (100% pass rate)**:
   ```bash
   cmd /c "npm.cmd test"
   ```
@@ -288,14 +288,16 @@ flowchart TD
   - `test/milestone-phase1a.test.ts`: 22 passed
   - `test/milestone-03d-prep2.test.ts`: 8 passed
   - `test/milestone-03b.test.ts`: 7 passed
+  - `test/milestone-phase1-batch-recorder.test.ts`: 6 passed
   - `test/milestone-03c-readiness.test.ts`: 5 passed
   - `test/milestone-03c-pipeline.test.ts`: 4 passed
+  - `test/normalization-parity.test.ts`: 2 passed
 - **Production Build**: **Clean pass**:
   ```bash
   cmd /c "npm.cmd run build"
   ```
-  - Compiles TypeScript via `tsc -b` and bundles via Vite in ~6.5 seconds.
-  - Output files in `dist/` total ~475 kB uncompressed (~133 kB gzipped).
+  - Compiles TypeScript via `tsc -b` and bundles via Vite in ~5.5 seconds.
+  - Output files in `dist/` total ~483 kB uncompressed (~135 kB gzipped).
 
 ---
 

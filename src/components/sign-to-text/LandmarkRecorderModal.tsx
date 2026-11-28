@@ -4,6 +4,7 @@ import {
   ShieldCheck, 
   Video, 
   Play, 
+  Pause,
   RotateCcw, 
   Check, 
   AlertTriangle, 
@@ -25,16 +26,35 @@ import {
 import { LandmarkFrameBuffer, QUALITY_THRESHOLDS } from '../../services/ai/frame-buffer';
 import { LandmarkNormalizer } from '../../services/ai/landmark-normalizer';
 import { handLandmarkerService } from '../../services/ai/hand-landmarker-service';
-import { buildExportableDataset, serializeDatasetToJSON } from '../../services/ai/dataset-exporter';
+import { 
+  buildExportableDataset, 
+  serializeDatasetToJSON, 
+  generateExportFilename 
+} from '../../services/ai/dataset-exporter';
 
-type RecorderStep = 'consent' | 'select' | 'countdown' | 'recording' | 'review' | 'session_summary';
+export type RecorderStep = 
+  | 'consent' 
+  | 'batch_setup' 
+  | 'countdown' 
+  | 'recording' 
+  | 'rep_feedback' 
+  | 'paused' 
+  | 'session_summary';
 
-interface LandmarkRecorderModalProps {
+export interface LandmarkRecorderModalProps {
   isOpen: boolean;
   onClose: () => void;
   isCameraActive: boolean;
   latestLandmarks: HandLandmarkResult | null;
   onSessionDatasetUpdated?: (count: number) => void;
+}
+
+export function generateSessionId(signer: string, sign: string): string {
+  const cleanSigner = (signer || 'p01').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  const cleanSign = (sign || 'sign').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  const timestamp = Date.now().toString(36);
+  const randomSuffix = Math.random().toString(36).slice(2, 6);
+  return `sess_${cleanSigner}_${cleanSign}_${timestamp}_${randomSuffix}`;
 }
 
 export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
@@ -44,34 +64,56 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
   latestLandmarks,
   onSessionDatasetUpdated
 }) => {
-  // Session State
+  // Session Configuration State
   const [step, setStep] = useState<RecorderStep>('consent');
   const [consentGiven, setConsentGiven] = useState<boolean>(false);
   const [signerId, setSignerId] = useState<string>('P01');
   const [selectedSign, setSelectedSign] = useState<ISLSignDefinition>(getActiveISLSigns()[0]);
-  const [sessionSequences, setSessionSequences] = useState<RecordedSequence[]>([]);
+  const [targetReps, setTargetReps] = useState<number>(30);
+  const [sessionId, setSessionId] = useState<string>(() => generateSessionId('P01', getActiveISLSigns()[0].id));
 
-  // Capture State
+  // Batch Session Progress
+  const [sessionSequences, setSessionSequences] = useState<RecordedSequence[]>([]);
+  const [rejectedAttempts, setRejectedAttempts] = useState<number>(0);
+
+  // Per-Repetition Execution State
   const [countdown, setCountdown] = useState<number>(3);
   const [recordProgress, setRecordProgress] = useState<number>(0);
   const [captureError, setCaptureError] = useState<string | null>(null);
+  const [lastRepResult, setLastRepResult] = useState<'accepted' | 'rejected' | null>(null);
+  const [lastRepReport, setLastRepReport] = useState<SequenceValidationReport | null>(null);
+  const [autoAdvanceTimer, setAutoAdvanceTimer] = useState<number>(0);
 
-  // Review State
+  // Review / Inspection State
   const [currentRawFrames, setCurrentRawFrames] = useState<RawLandmarkFrame[]>([]);
-  const [validationReport, setValidationReport] = useState<SequenceValidationReport | null>(null);
   const [scrubberIndex, setScrubberIndex] = useState<number>(0);
   const reviewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Buffer Refs
+  // Capture Buffer Refs
   const recordingBufferRef = useRef<RawLandmarkFrame[]>([]);
   const isCapturingRef = useRef<boolean>(false);
   const captureStartTimeRef = useRef<number>(0);
+  const autoAdvanceIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Accessibility Refs
   const modalRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
 
-  // Keyboard accessibility: Escape key handling and focus trap
+  // Refresh Session ID when signerId or selectedSign changes
+  const refreshSessionId = useCallback((signer: string, sign: string) => {
+    setSessionId(generateSessionId(signer, sign));
+  }, []);
+
+  // Cleanup timers on unmount
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceIntervalRef.current) clearInterval(autoAdvanceIntervalRef.current);
+      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+    };
+  }, []);
+
+  // Keyboard accessibility: Escape handling and focus trapping
   useEffect(() => {
     if (isOpen) {
       previouslyFocusedElementRef.current = document.activeElement as HTMLElement;
@@ -148,7 +190,6 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
       return;
     }
 
-    // Convert to mock MP HandLandmarkerResult format for drawing
     const mockMpResult = {
       landmarks: frame.landmarks.map((h) => h.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0, visibility: p.visibility ?? 1.0 }))),
       worldLandmarks: [],
@@ -159,9 +200,9 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
     handLandmarkerService.renderLandmarks(canvas, mockMpResult);
   }, []);
 
-  // Update scrubbed frame rendering when index changes
+  // Update scrubber canvas
   useEffect(() => {
-    if (step === 'review' && currentRawFrames.length > 0) {
+    if (step === 'session_summary' && currentRawFrames.length > 0) {
       const idx = Math.min(scrubberIndex, currentRawFrames.length - 1);
       renderScrubbedFrame(currentRawFrames[idx]);
     }
@@ -181,51 +222,121 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
       recordingBufferRef.current.push(frame);
 
       const elapsed = now - captureStartTimeRef.current;
-      const targetDuration = QUALITY_THRESHOLDS.DEFAULT_TARGET_DURATION_MS;
+      const targetDuration = QUALITY_THRESHOLDS.DEFAULT_TARGET_DURATION_MS; // ~1500ms
       const progress = Math.min(100, Math.round((elapsed / targetDuration) * 100));
       setRecordProgress(progress);
 
       if (elapsed >= targetDuration) {
-        // Complete capture
+        // Complete capture for current repetition
         isCapturingRef.current = false;
-        finishCapture();
+        finishRepCapture();
       }
     }
   });
 
-  // Finish capture and evaluate quality
-  const finishCapture = () => {
+  // Finish capture and evaluate quality against quality gates
+  const finishRepCapture = () => {
     const raw = [...recordingBufferRef.current];
     recordingBufferRef.current = [];
     isCapturingRef.current = false;
 
-    if (raw.length < 5) {
-      setCaptureError('Capture aborted: insufficient frames received from camera. Ensure camera is active.');
-      setStep('select');
-      return;
-    }
-
     const frameBuffer = new LandmarkFrameBuffer(120);
     const report = frameBuffer.validateSequence(raw);
+    setLastRepReport(report);
 
-    // Resample onto fixed uniform 30-frame grid
-    const { resampled, error } = frameBuffer.interpolateToFixedGrid(raw, 30, 1000);
-    if (error) {
-      setCaptureError(`Resampling error: ${error}`);
-      setStep('select');
-      return;
+    if (report.isValid) {
+      // Interpolate onto fixed 30-step uniform grid
+      const { resampled, error } = frameBuffer.interpolateToFixedGrid(raw, 30, 1000);
+      if (error) {
+        handleRepRejection(['Resampling error: ' + error]);
+        return;
+      }
+
+      // Compute 137D feature vector
+      const normalized137 = LandmarkNormalizer.normalizeSequence(resampled);
+      const repSeqNumber = sessionSequences.length + 1;
+      const seqId = `${signerId}_${selectedSign.id.toUpperCase()}_${Date.now().toString().slice(-6)}_${repSeqNumber}`;
+
+      const newSeq: RecordedSequence = {
+        sequenceId: seqId,
+        signerId,
+        signId: selectedSign.id,
+        signLabel: selectedSign.label,
+        source: 'webcam',
+        capturedAt: new Date().toISOString(),
+        consentConfirmed: true,
+        isAdultParticipant: true,
+        qualityStatus: 'valid',
+        metadata: {
+          rawFrameCount: report.frameCount,
+          elapsedDurationMs: report.elapsedMs,
+          averageFps: report.averageFps,
+          maxFrameGapMs: report.maxFrameGapMs,
+          targetResampledSteps: 30
+        },
+        rawFrames: resampled,
+        normalizedVector137: normalized137
+      };
+
+      const updated = [...sessionSequences, newSeq];
+      setSessionSequences(updated);
+      setCurrentRawFrames(resampled);
+      setLastRepResult('accepted');
+      setStep('rep_feedback');
+
+      if (onSessionDatasetUpdated) {
+        onSessionDatasetUpdated(updated.length);
+      }
+
+      // Check if target repetitions completed
+      if (updated.length >= targetReps) {
+        // Batch successfully completed!
+        setTimeout(() => {
+          setStep('session_summary');
+        }, 1200);
+      } else {
+        // Automatically start next repetition countdown after brief feedback pause
+        scheduleAutoAdvance(1.2);
+      }
+    } else {
+      // Quality Gate Failed: Auto-retry rejected repetition
+      handleRepRejection(report.reasons);
     }
-
-    setCurrentRawFrames(resampled);
-    setValidationReport(report);
-    setScrubberIndex(0);
-    setStep('review');
   };
 
-  // Start recording workflow
+  const handleRepRejection = (_reasons: string[]) => {
+    setRejectedAttempts((prev) => prev + 1);
+    setLastRepResult('rejected');
+    setStep('rep_feedback');
+
+    // Auto-retry rejected rep after 2 seconds
+    scheduleAutoAdvance(2.0);
+  };
+
+  const scheduleAutoAdvance = (delaySeconds: number) => {
+    if (autoAdvanceIntervalRef.current) clearInterval(autoAdvanceIntervalRef.current);
+
+    let remaining = Math.round(delaySeconds);
+    setAutoAdvanceTimer(remaining);
+
+    autoAdvanceIntervalRef.current = setInterval(() => {
+      remaining -= 1;
+      setAutoAdvanceTimer(remaining);
+      if (remaining <= 0) {
+        if (autoAdvanceIntervalRef.current) clearInterval(autoAdvanceIntervalRef.current);
+        triggerCountdown();
+      }
+    }, 1000);
+  };
+
+  // Start 3-2-1 Countdown for current rep
   const triggerCountdown = () => {
+    if (autoAdvanceIntervalRef.current) clearInterval(autoAdvanceIntervalRef.current);
+    if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+
     if (!isCameraActive) {
-      setCaptureError('Please start the webcam in the main studio before capturing data.');
+      setCaptureError('Webcam is not active. Please start camera preview in the studio.');
+      setStep('batch_setup');
       return;
     }
 
@@ -234,12 +345,12 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
     setStep('countdown');
 
     let count = 3;
-    const timer = setInterval(() => {
+    countdownIntervalRef.current = setInterval(() => {
       count -= 1;
       if (count > 0) {
         setCountdown(count);
       } else {
-        clearInterval(timer);
+        if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
         startRecording();
       }
     }, 1000);
@@ -253,56 +364,34 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
     setStep('recording');
   };
 
-  // Save reviewed sequence into session
-  const saveCurrentSequence = () => {
-    if (currentRawFrames.length === 0 || !validationReport) return;
-
-    const normalized137 = LandmarkNormalizer.normalizeSequence(currentRawFrames);
-    const seqId = `${signerId}_${selectedSign.id.toUpperCase()}_${Date.now().toString().slice(-6)}`;
-
-    const newSeq: RecordedSequence = {
-      sequenceId: seqId,
-      signerId,
-      signId: selectedSign.id,
-      signLabel: selectedSign.label,
-      capturedAt: new Date().toISOString(),
-      consentConfirmed: true,
-      isAdultParticipant: true,
-      qualityStatus: validationReport.isValid ? 'valid' : 'rejected',
-      rejectionReasons: validationReport.reasons.length > 0 ? validationReport.reasons : undefined,
-      metadata: {
-        rawFrameCount: validationReport.frameCount,
-        elapsedDurationMs: validationReport.elapsedMs,
-        averageFps: validationReport.averageFps,
-        maxFrameGapMs: validationReport.maxFrameGapMs,
-        targetResampledSteps: 30
-      },
-      rawFrames: currentRawFrames,
-      normalizedVector137: normalized137
-    };
-
-    const updated = [...sessionSequences, newSeq];
-    setSessionSequences(updated);
-    if (onSessionDatasetUpdated) {
-      onSessionDatasetUpdated(updated.length);
-    }
-
-    // Return to select for next sign repetition
-    setStep('select');
+  const pauseBatch = () => {
+    if (autoAdvanceIntervalRef.current) clearInterval(autoAdvanceIntervalRef.current);
+    if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+    isCapturingRef.current = false;
+    setStep('paused');
   };
 
-  // Export JSON locally through browser
+  const resumeBatch = () => {
+    triggerCountdown();
+  };
+
   const exportDatasetJSON = () => {
     if (sessionSequences.length === 0) return;
 
-    const dataset = buildExportableDataset(sessionSequences);
+    const dataset = buildExportableDataset(sessionSequences, {
+      schemaVersion: '1.1.0',
+      datasetId: sessionId,
+      source: 'webcam'
+    });
+
     const jsonStr = serializeDatasetToJSON(dataset);
+    const fileName = generateExportFilename(signerId, selectedSign.id);
 
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `isl_pilot_dataset_${signerId}_${Date.now().toString().slice(-6)}.json`;
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -310,14 +399,21 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
   };
 
   const clearSession = () => {
-    if (window.confirm('Clear all recorded sequences in the current session?')) {
+    if (window.confirm('Reset all collected repetitions in this session?')) {
       setSessionSequences([]);
+      setRejectedAttempts(0);
+      setLastRepResult(null);
+      setLastRepReport(null);
       if (onSessionDatasetUpdated) onSessionDatasetUpdated(0);
-      setStep('select');
+      refreshSessionId(signerId, selectedSign.id);
+      setStep('batch_setup');
     }
   };
 
   if (!isOpen) return null;
+
+  const acceptedCount = sessionSequences.length;
+  const progressPercent = Math.min(100, Math.round((acceptedCount / Math.max(1, targetReps)) * 100));
 
   return (
     <div 
@@ -330,7 +426,7 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
       <div 
         ref={modalRef}
         tabIndex={-1}
-        className="relative bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] focus:outline-none"
+        className="relative bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh] focus:outline-none"
       >
         
         {/* Modal Header */}
@@ -341,28 +437,38 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 id="landmark-recorder-title" className="font-bold text-slate-900 text-base">ISL Data Collection Studio</h3>
+                <h3 id="landmark-recorder-title" className="font-bold text-slate-900 text-base">
+                  Guided Batch Landmark Recorder
+                </h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
-                  Pilot Collection
+                  Schema v1.1.0 • Client Only
                 </span>
               </div>
               <p id="landmark-recorder-desc" className="text-xs text-slate-500">
-                10 Verified Indian Sign Language Signs • 30-Frame Landmark Sequences
+                Fast Repetition Capture • Quality-Gated Client-Side Normalization
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {sessionSequences.length > 0 && (
+            {acceptedCount > 0 && (
               <button
-                onClick={() => setStep('session_summary')}
+                onClick={() => {
+                  if (autoAdvanceIntervalRef.current) clearInterval(autoAdvanceIntervalRef.current);
+                  if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+                  setStep('session_summary');
+                }}
                 className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors flex items-center gap-1.5"
               >
-                <span>Samples ({sessionSequences.length})</span>
+                <span>Accepted ({acceptedCount}/{targetReps})</span>
               </button>
             )}
             <button
-              onClick={onClose}
+              onClick={() => {
+                if (autoAdvanceIntervalRef.current) clearInterval(autoAdvanceIntervalRef.current);
+                if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+                onClose();
+              }}
               className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
               aria-label="Close Data Collection Studio"
             >
@@ -371,10 +477,39 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
           </div>
         </div>
 
+        {/* Global Progress Bar (Active during recording/countdown/rep_feedback) */}
+        {step !== 'consent' && step !== 'batch_setup' && (
+          <div className="bg-slate-100 border-b border-slate-200 px-6 py-2.5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 flex-1">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-sm font-extrabold text-indigo-700">{acceptedCount}</span>
+                <span className="text-xs font-medium text-slate-500">/ {targetReps} accepted</span>
+              </div>
+              <div className="flex-1 max-w-xs bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div 
+                  className="bg-indigo-600 h-full rounded-full transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-3 text-xs text-slate-500">
+              {rejectedAttempts > 0 && (
+                <span className="text-amber-600 font-medium">
+                  {rejectedAttempts} retried
+                </span>
+              )}
+              <span className="font-mono text-[11px] bg-slate-200 px-2 py-0.5 rounded text-slate-700">
+                {selectedSign.label}
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-6">
 
-          {/* STEP 1: CONSENT */}
+          {/* STEP 1: INFORMED CONSENT */}
           {step === 'consent' && !consentGiven && (
             <div className="space-y-6 max-w-xl mx-auto py-4">
               <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 flex items-start gap-3">
@@ -390,11 +525,11 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
               <div className="space-y-3 text-xs text-slate-600 border border-slate-200 rounded-2xl p-5 bg-slate-50">
                 <div className="flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                  <span><strong>Zero Video Storage:</strong> Raw webcam images and videos are NEVER recorded or stored. Only numerical hand joint coordinates (X, Y, Z coordinates) are saved.</span>
+                  <span><strong>Zero Video Storage:</strong> Raw webcam images and videos are NEVER stored or transmitted. Only numerical hand joint coordinates (X, Y, Z coordinates) are processed.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                  <span><strong>100% Client-Side:</strong> Recorded coordinate data remains inside your browser session unless you choose to export it as a JSON file.</span>
+                  <span><strong>100% Client-Side:</strong> Coordinate data remains inside your browser session until you export it as a JSON file.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
@@ -414,7 +549,7 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
                   variant="primary" 
                   onClick={() => {
                     setConsentGiven(true);
-                    setStep('select');
+                    setStep('batch_setup');
                   }}
                   icon={<ShieldCheck className="w-4 h-4" />}
                 >
@@ -424,8 +559,8 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
             </div>
           )}
 
-          {/* STEP 2: SELECT SIGN & SIGNER CONFIGURATION */}
-          {step === 'select' && (
+          {/* STEP 2: BATCH SETUP */}
+          {(step === 'batch_setup' || (step === 'consent' && consentGiven)) && (
             <div className="space-y-6">
               {captureError && (
                 <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center gap-2">
@@ -434,51 +569,137 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
                 </div>
               )}
 
-              {/* Signer Selection */}
+              {/* Grid: Signer ID & Auto Session ID */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
-                    Signer Identifier (Pseudonym)
+                    Signer Identifier
                   </label>
-                  <select
+                  <input
+                    type="text"
                     value={signerId}
-                    onChange={(e) => setSignerId(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-100"
-                  >
-                    <option value="P01">Signer P01 (Training)</option>
-                    <option value="P02">Signer P02 (Training)</option>
-                    <option value="P03">Signer P03 (Training)</option>
-                    <option value="P04">Signer P04 (Validation)</option>
-                    <option value="P05">Signer P05 (Unseen Test)</option>
-                  </select>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Assign a distinct signer ID to prevent test-set data leakage.
-                  </p>
+                    onChange={(e) => {
+                      const val = e.target.value.trim();
+                      setSignerId(val);
+                      refreshSessionId(val, selectedSign.id);
+                    }}
+                    placeholder="e.g. P01, signer_1"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
+                  />
+                  <div className="flex items-center gap-1.5 mt-1.5">
+                    <span className="text-[10px] text-slate-400">Presets:</span>
+                    {['P01', 'P02', 'P03', 'signer_1'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setSignerId(preset);
+                          refreshSessionId(preset, selectedSign.id);
+                        }}
+                        className={`text-[10px] px-2 py-0.5 rounded-md font-semibold transition-colors ${
+                          signerId === preset 
+                            ? 'bg-indigo-100 text-indigo-700' 
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
-                    Target ISL Vocabulary Sign
+                    Target Repetitions (Default 30)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={targetReps}
+                      onChange={(e) => setTargetReps(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                      className="w-28 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
+                    />
+                    <div className="flex items-center gap-1">
+                      {[10, 20, 30, 50].map((num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => setTargetReps(num)}
+                          className={`text-xs px-2.5 py-1.5 rounded-lg font-semibold transition-colors ${
+                            targetReps === num 
+                              ? 'bg-indigo-600 text-white' 
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          {num}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Auto-retries any rejected repetitions until {targetReps} valid reps are collected.
+                  </p>
+                </div>
+              </div>
+
+              {/* Sign Selection & Session ID */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
+                    Choose Target Sign or Idle Noise
                   </label>
                   <select
                     value={selectedSign.id}
                     onChange={(e) => {
                       const found = getActiveISLSigns().find((s) => s.id === e.target.value);
-                      if (found) setSelectedSign(found);
+                      if (found) {
+                        setSelectedSign(found);
+                        refreshSessionId(signerId, found.id);
+                      }
                     }}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-100"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
                   >
-                    {getActiveISLSigns().map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.label} ({s.hindiLabel}) — {s.handRequirement === 'two_hands' ? '2 Hands' : '1 Hand'}
-                      </option>
-                    ))}
+                    <optgroup label="10 Verified Vocabulary Signs">
+                      {getActiveISLSigns().filter(s => s.id !== 'idle_noise').map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label} ({s.hindiLabel}) — {s.handRequirement === 'two_hands' ? '2 Hands' : '1 Hand'}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="System Negative Class">
+                      {getActiveISLSigns().filter(s => s.id === 'idle_noise').map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label} ({s.hindiLabel}) — Negative Noise Class
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
+                    Auto Session ID
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={sessionId}
+                    className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-600 select-all cursor-default"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Auto-generated session tracking ID included in dataset metadata.
+                  </p>
                 </div>
               </div>
 
               {/* Sign Instruction Card */}
-              <div className="bg-indigo-50/60 rounded-2xl border border-indigo-100 p-5 space-y-3">
+              <div className={`rounded-2xl border p-5 space-y-3 ${
+                selectedSign.id === 'idle_noise' 
+                  ? 'bg-amber-50/70 border-amber-200' 
+                  : 'bg-indigo-50/60 border-indigo-100'
+              }`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <h4 className="text-lg font-bold text-slate-900">{selectedSign.label}</h4>
@@ -486,7 +707,7 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
-                      {selectedSign.handRequirement === 'two_hands' ? 'Two Hands' : 'One Hand'}
+                      {selectedSign.handRequirement === 'two_hands' ? 'Two Hands' : selectedSign.handRequirement === 'one_hand' ? 'One Hand' : 'Any Movement'}
                     </span>
                     <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 capitalize">
                       {selectedSign.motionType} Sign
@@ -494,24 +715,24 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
                   </div>
                 </div>
 
-                <div className="p-3 bg-white rounded-xl border border-indigo-100 text-xs text-slate-700 leading-relaxed">
-                  <span className="font-bold text-indigo-700 block mb-0.5">Recording Instructions:</span>
+                <div className="p-3 bg-white rounded-xl border border-slate-200/80 text-xs text-slate-700 leading-relaxed">
+                  <span className="font-bold text-indigo-700 block mb-0.5">Prompt & Instructions:</span>
                   {selectedSign.instructionPrompt}
                 </div>
 
                 <div className="text-[11px] text-slate-500 flex items-center justify-between">
-                  <span>Source: {selectedSign.officialSourceNote}</span>
+                  <span>Export Filename: <strong className="font-mono text-slate-700">{generateExportFilename(signerId, selectedSign.id)}</strong></span>
                   <StatusBadge 
                     status={selectedSign.verificationStatus === 'officially_sourced' ? 'active' : 'in-progress'}
-                    label={selectedSign.verificationStatus === 'officially_sourced' ? 'Officially Sourced' : 'Requires Expert Review'}
+                    label={selectedSign.id === 'idle_noise' ? 'Negative Class' : selectedSign.verificationStatus === 'officially_sourced' ? 'Officially Sourced' : 'Requires Review'}
                   />
                 </div>
               </div>
 
-              {/* Camera Status Notification */}
+              {/* Camera Status Notification & Actions */}
               {!isCameraActive ? (
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center justify-between">
-                  <span>Webcam is inactive. Please close this modal and start the camera preview first.</span>
+                  <span>Webcam is inactive. Please close this modal and start the studio camera first.</span>
                   <Button variant="outline" size="sm" onClick={onClose}>
                     Close & Start Camera
                   </Button>
@@ -519,15 +740,19 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
               ) : (
                 <div className="flex items-center justify-between pt-2">
                   <div className="text-xs text-slate-500">
-                    Sequences recorded in session: <strong>{sessionSequences.length}</strong>
+                    Target: <strong>{targetReps} reps</strong> of <strong>{selectedSign.label}</strong> (~1.5s per rep)
                   </div>
                   <Button 
                     variant="primary" 
                     size="lg"
-                    onClick={triggerCountdown}
+                    onClick={() => {
+                      setRejectedAttempts(0);
+                      setSessionSequences([]);
+                      triggerCountdown();
+                    }}
                     icon={<Play className="w-5 h-5 fill-current" />}
                   >
-                    Start 3s Countdown & Capture
+                    Start Guided Batch ({targetReps} Reps)
                   </Button>
                 </div>
               )}
@@ -536,131 +761,173 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
 
           {/* STEP 3: COUNTDOWN */}
           {step === 'countdown' && (
-            <div className="flex flex-col items-center justify-center py-12 space-y-4 text-center">
+            <div className="flex flex-col items-center justify-center py-10 space-y-4 text-center">
               <span className="text-xs uppercase tracking-wider font-bold text-indigo-600">
-                Get Ready to Sign: {selectedSign.label}
+                Repetition #{acceptedCount + 1} of {targetReps}: {selectedSign.label}
               </span>
               <div className="w-24 h-24 rounded-full bg-indigo-600 text-white font-extrabold text-5xl flex items-center justify-center shadow-xl animate-bounce">
                 {countdown}
               </div>
-              <p className="text-xs text-slate-500 max-w-xs">
-                Position your hands inside the camera framing guide. Recording will start automatically.
+              <p className="text-xs text-slate-600 max-w-sm">
+                Position your hands in frame. Gesture recording starts automatically.
               </p>
+              <div className="pt-2">
+                <Button variant="outline" size="sm" onClick={pauseBatch} icon={<Pause className="w-3.5 h-3.5" />}>
+                  Pause Batch
+                </Button>
+              </div>
             </div>
           )}
 
-          {/* STEP 4: RECORDING IN PROGRESS */}
+          {/* STEP 4: RECORDING IN PROGRESS (~1.5s) */}
           {step === 'recording' && (
-            <div className="flex flex-col items-center justify-center py-10 space-y-5 text-center">
+            <div className="flex flex-col items-center justify-center py-8 space-y-5 text-center">
               <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-rose-600 animate-ping"></span>
-                <span className="font-bold text-slate-900 text-base">Recording Movement: {selectedSign.label}</span>
+                <span className="w-3.5 h-3.5 rounded-full bg-rose-600 animate-ping"></span>
+                <span className="font-bold text-slate-900 text-base">
+                  Recording Gesture: {selectedSign.label} (Rep #{acceptedCount + 1})
+                </span>
               </div>
 
-              {/* Progress Bar */}
-              <div className="w-full max-w-md bg-slate-100 rounded-full h-3 overflow-hidden border border-slate-200">
+              {/* 1.5s Progress Bar */}
+              <div className="w-full max-w-md bg-slate-100 rounded-full h-4 overflow-hidden border border-slate-200">
                 <div 
-                  className="bg-indigo-600 h-full transition-all duration-75 rounded-full"
+                  className="bg-rose-500 h-full transition-all duration-75 rounded-full"
                   style={{ width: `${recordProgress}%` }}
                 />
               </div>
 
               <div className="text-xs text-slate-500 font-mono">
-                Capturing 30 frames • Keep gesture active...
+                Capturing movement (~1.5s) • Keep motion natural & active...
+              </div>
+
+              <div className="pt-2">
+                <Button variant="ghost" size="sm" onClick={pauseBatch}>
+                  Pause
+                </Button>
               </div>
             </div>
           )}
 
-          {/* STEP 5: REVIEW CAPTURED SEQUENCE */}
-          {step === 'review' && (
-            <div className="space-y-6">
-              {/* Validation Banner */}
-              {validationReport && (
-                <div className={`p-4 rounded-2xl border text-xs flex items-start gap-3 ${
-                  validationReport.isValid 
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800' 
-                    : 'bg-amber-50 border-amber-200 text-amber-800'
-                }`}>
-                  {validationReport.isValid ? (
-                    <Check className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-                  ) : (
-                    <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                  )}
-                  <div className="space-y-1">
-                    <span className="font-bold block">
-                      {validationReport.isValid ? 'Valid 30-Frame Sequence Captured' : 'Quality Warning: Sequence Flagged'}
+          {/* STEP 5: PER-REPETITION FEEDBACK & AUTO-RETRY / AUTO-ADVANCE */}
+          {step === 'rep_feedback' && (
+            <div className="space-y-6 max-w-lg mx-auto py-4 text-center">
+              {lastRepResult === 'accepted' ? (
+                <div className="p-6 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-3">
+                  <div className="w-12 h-12 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto shadow-md">
+                    <Check className="w-6 h-6 stroke-[3]" />
+                  </div>
+                  <div>
+                    <h4 className="text-base font-bold text-emerald-900">
+                      Repetition Accepted! ({acceptedCount}/{targetReps})
+                    </h4>
+                    <p className="text-xs text-emerald-700 mt-1">
+                      Validated: {lastRepReport?.frameCount} frames • {lastRepReport?.averageFps} FPS • {lastRepReport?.elapsedMs.toFixed(0)}ms
+                    </p>
+                  </div>
+                  <div className="pt-2 flex items-center justify-center gap-3">
+                    <span className="text-xs font-semibold text-emerald-800">
+                      Next rep starting in {autoAdvanceTimer}s...
                     </span>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
-                      <span>Duration: {validationReport.elapsedMs.toFixed(0)}ms</span>
-                      <span>Raw Frames: {validationReport.frameCount}</span>
-                      <span>Average FPS: {validationReport.averageFps}</span>
-                      <span>Max Frame Gap: {validationReport.maxFrameGapMs}ms</span>
-                    </div>
-                    {validationReport.reasons.length > 0 && (
-                      <ul className="list-disc list-inside mt-1 text-[11px] text-amber-700">
-                        {validationReport.reasons.map((r, i) => (
+                    <Button 
+                      variant="primary" 
+                      size="sm" 
+                      onClick={triggerCountdown}
+                      icon={<Play className="w-3.5 h-3.5 fill-current" />}
+                    >
+                      Next Rep Now
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-6 bg-amber-50 border border-amber-200 rounded-2xl space-y-3">
+                  <div className="w-12 h-12 bg-amber-500 text-white rounded-full flex items-center justify-center mx-auto shadow-md">
+                    <AlertTriangle className="w-6 h-6 stroke-[2.5]" />
+                  </div>
+                  <div>
+                    <h4 className="text-base font-bold text-amber-900">
+                      Repetition Rejected (Quality Gate)
+                    </h4>
+                    <p className="text-xs text-amber-800 mt-1">
+                      Accepted: {acceptedCount}/{targetReps} • Still on rep #{acceptedCount + 1}
+                    </p>
+                  </div>
+
+                  {lastRepReport?.reasons && lastRepReport.reasons.length > 0 && (
+                    <div className="bg-white/80 p-3 rounded-xl border border-amber-200 text-left text-xs text-amber-900 space-y-1">
+                      <span className="font-bold block text-amber-800">Rejection Reason:</span>
+                      <ul className="list-disc list-inside space-y-0.5 text-[11px]">
+                        {lastRepReport.reasons.map((r, i) => (
                           <li key={i}>{r}</li>
                         ))}
                       </ul>
-                    )}
+                    </div>
+                  )}
+
+                  <div className="pt-2 flex items-center justify-center gap-3">
+                    <span className="text-xs font-semibold text-amber-800">
+                      Auto-retrying in {autoAdvanceTimer}s...
+                    </span>
+                    <Button 
+                      variant="primary" 
+                      size="sm" 
+                      onClick={triggerCountdown}
+                      icon={<RotateCcw className="w-3.5 h-3.5" />}
+                    >
+                      Retry Now
+                    </Button>
                   </div>
                 </div>
               )}
 
-              {/* Interactive Frame Scrubber & Canvas Preview */}
-              <div className="bg-slate-900 rounded-2xl p-4 flex flex-col items-center justify-center border border-slate-800 relative">
-                <canvas
-                  ref={reviewCanvasRef}
-                  width={640}
-                  height={480}
-                  className="w-full max-w-sm aspect-video bg-slate-950 rounded-xl transform -scale-x-100 object-cover"
-                />
-                
-                <div className="w-full max-w-sm mt-4 space-y-1.5">
-                  <div className="flex justify-between text-[11px] text-slate-400">
-                    <span>Frame {scrubberIndex + 1} of {currentRawFrames.length}</span>
-                    <span>Scrub to inspect hand pose</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={Math.max(0, currentRawFrames.length - 1)}
-                    value={scrubberIndex}
-                    onChange={(e) => setScrubberIndex(parseInt(e.target.value, 10))}
-                    className="w-full accent-indigo-500 cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              {/* Review Actions */}
-              <div className="flex items-center justify-between pt-2">
-                <Button 
-                  variant="outline" 
-                  onClick={() => setStep('select')}
-                  icon={<RotateCcw className="w-4 h-4" />}
-                >
-                  Discard & Re-record
+              <div className="flex items-center justify-center gap-3 pt-2">
+                <Button variant="ghost" size="sm" onClick={pauseBatch}>
+                  Pause Batch
                 </Button>
+                {acceptedCount > 0 && (
+                  <Button variant="outline" size="sm" onClick={() => setStep('session_summary')}>
+                    Finish & Export ({acceptedCount} Reps)
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
 
-                <Button 
-                  variant="primary" 
-                  onClick={saveCurrentSequence}
-                  icon={<Check className="w-4 h-4" />}
-                >
-                  Save Sequence to Session
+          {/* STEP 6: PAUSED STATE */}
+          {step === 'paused' && (
+            <div className="py-8 text-center space-y-4 max-w-md mx-auto">
+              <div className="w-12 h-12 bg-slate-200 text-slate-700 rounded-full flex items-center justify-center mx-auto">
+                <Pause className="w-6 h-6" />
+              </div>
+              <h4 className="text-base font-bold text-slate-900">Batch Recording Paused</h4>
+              <p className="text-xs text-slate-500">
+                Current progress: <strong>{acceptedCount} / {targetReps} accepted</strong> for {selectedSign.label}.
+                Adjust your lighting or position, then resume.
+              </p>
+              <div className="flex items-center justify-center gap-3 pt-2">
+                <Button variant="primary" onClick={resumeBatch} icon={<Play className="w-4 h-4 fill-current" />}>
+                  Resume Batch
+                </Button>
+                {acceptedCount > 0 && (
+                  <Button variant="outline" onClick={() => setStep('session_summary')}>
+                    Finish & Review ({acceptedCount})
+                  </Button>
+                )}
+                <Button variant="ghost" onClick={() => setStep('batch_setup')}>
+                  Exit Batch
                 </Button>
               </div>
             </div>
           )}
 
-          {/* STEP 6: SESSION DATASET SUMMARY & EXPORT */}
+          {/* STEP 7: SESSION SUMMARY & EXPORT */}
           {step === 'session_summary' && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                 <div>
-                  <h4 className="font-bold text-slate-900 text-base">Session Dataset Summary</h4>
+                  <h4 className="font-bold text-slate-900 text-base">Session Completed: {selectedSign.label}</h4>
                   <p className="text-xs text-slate-500">
-                    Total Sequences: <strong>{sessionSequences.length}</strong> • Signer ID: <strong>{signerId}</strong>
+                    Signer: <strong>{signerId}</strong> • Total Accepted: <strong>{acceptedCount}</strong> • Retried: <strong>{rejectedAttempts}</strong>
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -670,51 +937,91 @@ export const LandmarkRecorderModal: React.FC<LandmarkRecorderModalProps> = ({
                     onClick={clearSession}
                     icon={<Trash2 className="w-3.5 h-3.5 text-rose-500" />}
                   >
-                    Clear
+                    Reset
                   </Button>
                   <Button 
                     variant="primary" 
                     size="sm" 
                     onClick={exportDatasetJSON}
                     icon={<Download className="w-3.5 h-3.5" />}
-                    disabled={sessionSequences.length === 0}
+                    disabled={acceptedCount === 0}
                   >
-                    Export JSON File
+                    Export JSON ({generateExportFilename(signerId, selectedSign.id)})
                   </Button>
                 </div>
               </div>
 
-              {sessionSequences.length === 0 ? (
+              {acceptedCount === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-slate-200">
-                  No sequences recorded yet in this session.
+                  No valid sequences recorded yet in this session.
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto border border-slate-200 rounded-2xl">
-                  {sessionSequences.map((seq, idx) => (
-                    <div key={idx} className="p-3 text-xs flex items-center justify-between bg-white hover:bg-slate-50">
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-[11px] text-slate-400">#{idx + 1}</span>
-                        <div>
-                          <span className="font-bold text-slate-800">{seq.signLabel}</span>
-                          <span className="text-[11px] text-slate-400 ml-2">ID: {seq.sequenceId}</span>
+                <div className="space-y-4">
+                  {/* Inspection Canvas Scrubber */}
+                  {currentRawFrames.length > 0 && (
+                    <div className="bg-slate-900 rounded-2xl p-4 flex flex-col items-center justify-center border border-slate-800 relative">
+                      <canvas
+                        ref={reviewCanvasRef}
+                        width={640}
+                        height={480}
+                        className="w-full max-w-xs aspect-video bg-slate-950 rounded-xl transform -scale-x-100 object-cover"
+                      />
+                      <div className="w-full max-w-xs mt-3 space-y-1">
+                        <div className="flex justify-between text-[11px] text-slate-400">
+                          <span>Frame {scrubberIndex + 1} of {currentRawFrames.length}</span>
+                          <span>Pose inspection</span>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-[11px] font-mono text-slate-500">{seq.metadata.rawFrameCount} frames ({seq.metadata.elapsedDurationMs.toFixed(0)}ms)</span>
-                        <StatusBadge 
-                          status={seq.qualityStatus === 'valid' ? 'active' : 'in-progress'}
-                          label={seq.qualityStatus === 'valid' ? 'Valid' : 'Flagged'}
+                        <input
+                          type="range"
+                          min={0}
+                          max={Math.max(0, currentRawFrames.length - 1)}
+                          value={scrubberIndex}
+                          onChange={(e) => setScrubberIndex(parseInt(e.target.value, 10))}
+                          className="w-full accent-indigo-500 cursor-pointer"
                         />
                       </div>
                     </div>
-                  ))}
+                  )}
+
+                  {/* List of captured repetitions */}
+                  <div className="divide-y divide-slate-100 max-h-52 overflow-y-auto border border-slate-200 rounded-2xl">
+                    {sessionSequences.map((seq, idx) => (
+                      <div 
+                        key={idx} 
+                        onClick={() => {
+                          setCurrentRawFrames(seq.rawFrames);
+                          setScrubberIndex(0);
+                        }}
+                        className="p-3 text-xs flex items-center justify-between bg-white hover:bg-slate-50 cursor-pointer transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono text-[11px] text-slate-400">#{idx + 1}</span>
+                          <div>
+                            <span className="font-bold text-slate-800">{seq.signLabel}</span>
+                            <span className="text-[11px] text-slate-400 ml-2 font-mono">{seq.sequenceId}</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="text-[11px] font-mono text-slate-500">
+                            {seq.metadata.rawFrameCount} frames ({seq.metadata.averageFps} FPS)
+                          </span>
+                          <StatusBadge status="active" label="Valid (137D)" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
-              <div className="flex justify-end pt-2">
-                <Button variant="secondary" onClick={() => setStep('select')}>
-                  Back to Recording
+              <div className="flex items-center justify-between pt-2">
+                <Button variant="secondary" onClick={() => setStep('batch_setup')}>
+                  Back to Setup / Record Another Sign
                 </Button>
+                {acceptedCount < targetReps && (
+                  <Button variant="primary" onClick={triggerCountdown} icon={<Play className="w-4 h-4 fill-current" />}>
+                    Continue Recording ({acceptedCount}/{targetReps})
+                  </Button>
+                )}
               </div>
             </div>
           )}
