@@ -1,0 +1,94 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Production build outputs
+dist/
+dist-ssr/
+build/
+
+# Build caches & temporary files
+.vite/
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+.eslintcache
+
+# Environment variables & secrets
+.env
+.env.production
+.env.development
+.env.local
+.env.*.local
+*.pem
+*.key
+!.env.example
+
+# Test, coverage & test runner caches
+coverage/
+.nyc_output/
+.vitest/
+
+# Python environments, bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+
+# Datasets, raw recordings, annotations and model checkpoints
+data/
+*.pth
+*.pt
+*.bin
+*.onnx
+*.tflite
+*.h5
+*.weights
+*.parquet
+
+# Media & large binary files (raw sign videos)
+*.mov
+*.MOV
+*.mp4
+*.MP4
+*.avi
+*.zip
+*.tar
+*.tar.gz
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS & Editor generated files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
