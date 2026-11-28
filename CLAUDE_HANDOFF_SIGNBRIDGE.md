@@ -84,9 +84,19 @@ sign ai/
 │       └── AboutPage.tsx                   # Project mission, ethics, and ISLRTC references
 │
 ├── scripts/
+│   ├── train_classifier.py                 # Multi-signer audit, held-out evaluation & training pipeline
 │   └── verify_dataset_quality.py           # Independent Python validation audit script
 │
+├── training/
+│   ├── class_map.json                      # Mapping of dataset folders to canonical 10 sign IDs
+│   ├── extract_landmarks_from_videos.py    # MediaPipe Tasks HandLandmarker video ingestion pipeline
+│   └── landmark_normalizer.py              # Exact 137D normalizer & temporal interpolator port
+│
 ├── test/
+│   ├── fixtures/
+│   │   └── normalization_parity_fixture.json # 137D parity verification fixture (TS & Python)
+│   ├── normalization-parity.test.ts        # Automated TS + Python 137D normalization parity test
+│   ├── test_normalization_parity.py        # Python parity test script
 │   ├── milestone-03b.test.ts               # Vocabulary config, normalization, buffer tests
 │   ├── milestone-03c-pipeline.test.ts      # Pipeline integration & frame flow tests
 │   ├── milestone-03c-readiness.test.ts     # Python audit validation & schema tests
@@ -94,6 +104,7 @@ sign ai/
 │   ├── milestone-phase1a.test.ts           # TextToSignService Phase 1A unit tests
 │   └── milestone-phase1b-text-to-sign.test.ts # Complete Text-to-Sign Phase 1B test suite
 │
+├── model_card.json                         # Model card with held-out webcam evaluation policy & CC BY 4.0 attribution
 └── public/
     └── examples/
         └── sample-isl-sequence.json        # Reference valid sequence fixture for schema audit
@@ -110,7 +121,9 @@ sign ai/
 | **Milestone 03C** | Verified & Committed | MediaPipe Hand Landmarker integration in browser, dataset recording modal with quality thresholds, Python dataset schema audit tool. | 9 tests passing |
 | **Milestone 03D** | Verified & Committed | Dataset export schema v1.0.0, per-frame gap & missing-hand ratio metrics, resampled temporal vectors. | 8 tests passing |
 | **Phase 1A (Text-to-Sign Engine)** | Verified & Committed | Initial `TextToSignService`, phrase template matching, basic sequence display, Web Speech mic integration. | Commit `5d6fbb1` |
-| **Phase 1B (Complete Text-to-Sign)** | Verified & Ready to Commit | Hindi danda punctuation normalization, video player architecture with playback controls, honest missing-media fallbacks, sequence gloss pills, keyboard navigation (Left/Right arrows), speech recognition concurrency guards, live transcript preview, and privacy disclosure. | 24 new tests, 70/70 passing, build passing, live browser QA verified |
+| **Phase 1B (Complete Text-to-Sign)** | Verified & Committed | Hindi danda punctuation normalization, video player architecture with playback controls, honest missing-media fallbacks, sequence gloss pills, keyboard navigation (Left/Right arrows), speech recognition concurrency guards, live transcript preview, and privacy disclosure. | Commit `855ddcb`, 70 tests passing, build passing, live browser QA verified |
+| **A11y & Contrast Fix** | Verified & Committed | HomePage hero secondary CTA contrast fix meeting WCAG AA/AAA (16.9:1). | Commit `984dc7c` |
+| **Dataset Ingestion Pipeline** | Verified & Ready | `training/extract_landmarks_from_videos.py` with dynamic `class_map.json`, MediaPipe Tasks HandLandmarker 0.10.x, quality gates, schema v1.1.0, 137D parity tests (TS & Python), held-out webcam evaluation in `train_classifier.py`, model card, and attribution. | 72 tests passing, build passing |
 
 ---
 

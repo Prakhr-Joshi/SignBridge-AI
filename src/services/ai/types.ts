@@ -63,6 +63,7 @@ export interface RecordedSequence {
   signerId: string;
   signId: string;
   signLabel: string;
+  source?: 'webcam' | 'INCLUDE' | string;
   capturedAt: string;
   consentConfirmed: boolean;
   isAdultParticipant: boolean;
@@ -77,14 +78,16 @@ export interface RecordedSequence {
  * Exportable versioned dataset schema
  */
 export interface ExportableDatasetSchema {
-  schemaVersion: '1.0.0';
+  schemaVersion: '1.0.0' | '1.1.0';
   datasetId: string;
   vocabularyVersion: string;
+  source?: string;
   exportedAt: string;
   totalSequences: number;
   validSequencesCount: number;
   signerIds: string[];
   classCounts: Record<string, number>;
+  qualityThresholds?: Record<string, number>;
   sequences: RecordedSequence[];
 }
 
