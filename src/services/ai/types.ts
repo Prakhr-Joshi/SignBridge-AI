@@ -5,6 +5,8 @@
  * and the actual machine learning / landmark detection pipelines.
  */
 
+import type { ISLSignDefinition } from '../../config/isl-vocabulary';
+
 export interface LandmarkPoint {
   x: number;
   y: number;
@@ -137,9 +139,31 @@ export interface ISignRecognitionService {
   dispose(): void;
 }
 
+export type TranslationMatchStatus = 
+  | 'fully_supported'
+  | 'template_matched'
+  | 'partially_supported'
+  | 'unsupported';
+
+export interface MatchedSignItem {
+  sign: ISLSignDefinition;
+  matchedToken: string;
+  sourceType: 'canonical_id' | 'canonical_label' | 'hindi_label' | 'verified_variant' | 'template';
+}
+
+export interface TextToSignResult {
+  originalText: string;
+  normalizedText: string;
+  status: TranslationMatchStatus;
+  statusLabel: string;
+  statusNotice: string;
+  matchedSigns: MatchedSignItem[];
+  glossSequence: string[];
+  unsupportedTokens: string[];
+  mediaUrls?: string[];
+  timestamp: number;
+}
+
 export interface ITextToSignService {
-  translateText(text: string, targetLanguageId: string): Promise<{
-    glossSequence: string[];
-    mediaUrls?: string[];
-  }>;
+  translateText(text: string, targetLanguageId?: string): Promise<TextToSignResult>;
 }
