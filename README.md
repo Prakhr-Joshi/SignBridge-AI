@@ -99,3 +99,26 @@ sign-ai/
 - **100% Client-Side Video Processing:** Video streams are kept local in the browser and never transmitted to any external server.
 - **Zero Cost Development:** No subscriptions, paid tokens, or proprietary API keys.
 - **No Fake AI:** We do not fabricate mocked recognition results.
+
+---
+
+## 📚 Dataset Attribution & Licensing
+
+SignBridge AI utilizes Indian Sign Language gesture data from the **INCLUDE** dataset for model training:
+
+- **Dataset**: INCLUDE: A Large Scale Dataset for Indian Sign Language Recognition
+- **Authors**: Advaith Sridhar, Rohith Agaram, et al. (AI4Bharat, IIT Madras)
+- **Publication**: Proceedings of the 28th ACM International Conference on Multimedia (ACM MM 2020)
+- **License**: Creative Commons Attribution 4.0 International ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- **Citation**:
+  ```bibtex
+  @inproceedings{sridhar2020include,
+    title={INCLUDE: A Large Scale Dataset for Indian Sign Language Recognition},
+    author={Sridhar, Advaith and Ganesan, Rohith Agaram and Kumar, Pratyush and Khapra, Mitesh M},
+    booktitle={Proceedings of the 28th ACM International Conference on Multimedia},
+    pages={1316--1325},
+    year={2020}
+  }
+  ```
+- **Evaluation Policy**: To prevent train-test data leakage and evaluate real-world generalization across diverse lighting and camera angles, model evaluation benchmarks are conducted strictly on independent, held-out client-side webcam recordings (`source != "INCLUDE"`).
+

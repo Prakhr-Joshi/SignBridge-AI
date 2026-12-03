@@ -1,0 +1,973 @@
+{
+  "dataset_source": "Kaggle soumyakushwaha/indian-sign-language-dataset",
+  "license": "UNVERIFIED",
+  "islrtc_verified": false,
+  "disclaimer": "IMPORTANT NOTICE: This evaluation is optimistic because the dataset has no signer information and may contain near-duplicates, and the real test is live webcam. These images are 126x126 third-party photos with artificial noise and are not certified by ISLRTC.",
+  "feature_vector_dimension": 128,
+  "min_sample_cutoff": 12,
+  "supported_letters": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "I",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Z"
+  ],
+  "unsupported_letters": [
+    "H",
+    "J",
+    "Y"
+  ],
+  "class_statistics": {
+    "A": {
+      "total_images": 25,
+      "detected_usable": 19,
+      "zero_hands_skipped": 6
+    },
+    "B": {
+      "total_images": 38,
+      "detected_usable": 22,
+      "zero_hands_skipped": 16
+    },
+    "C": {
+      "total_images": 34,
+      "detected_usable": 23,
+      "zero_hands_skipped": 11
+    },
+    "D": {
+      "total_images": 34,
+      "detected_usable": 25,
+      "zero_hands_skipped": 9
+    },
+    "E": {
+      "total_images": 46,
+      "detected_usable": 32,
+      "zero_hands_skipped": 14
+    },
+    "F": {
+      "total_images": 21,
+      "detected_usable": 17,
+      "zero_hands_skipped": 4
+    },
+    "G": {
+      "total_images": 29,
+      "detected_usable": 17,
+      "zero_hands_skipped": 12
+    },
+    "I": {
+      "total_images": 30,
+      "detected_usable": 18,
+      "zero_hands_skipped": 12
+    },
+    "K": {
+      "total_images": 36,
+      "detected_usable": 29,
+      "zero_hands_skipped": 7
+    },
+    "L": {
+      "total_images": 36,
+      "detected_usable": 21,
+      "zero_hands_skipped": 15
+    },
+    "M": {
+      "total_images": 26,
+      "detected_usable": 12,
+      "zero_hands_skipped": 14
+    },
+    "N": {
+      "total_images": 24,
+      "detected_usable": 17,
+      "zero_hands_skipped": 7
+    },
+    "O": {
+      "total_images": 38,
+      "detected_usable": 25,
+      "zero_hands_skipped": 13
+    },
+    "P": {
+      "total_images": 30,
+      "detected_usable": 24,
+      "zero_hands_skipped": 6
+    },
+    "Q": {
+      "total_images": 38,
+      "detected_usable": 26,
+      "zero_hands_skipped": 12
+    },
+    "R": {
+      "total_images": 26,
+      "detected_usable": 24,
+      "zero_hands_skipped": 2
+    },
+    "S": {
+      "total_images": 29,
+      "detected_usable": 27,
+      "zero_hands_skipped": 2
+    },
+    "T": {
+      "total_images": 31,
+      "detected_usable": 26,
+      "zero_hands_skipped": 5
+    },
+    "U": {
+      "total_images": 27,
+      "detected_usable": 16,
+      "zero_hands_skipped": 11
+    },
+    "V": {
+      "total_images": 25,
+      "detected_usable": 22,
+      "zero_hands_skipped": 3
+    },
+    "W": {
+      "total_images": 28,
+      "detected_usable": 20,
+      "zero_hands_skipped": 8
+    },
+    "X": {
+      "total_images": 24,
+      "detected_usable": 17,
+      "zero_hands_skipped": 7
+    },
+    "Z": {
+      "total_images": 27,
+      "detected_usable": 19,
+      "zero_hands_skipped": 8
+    }
+  },
+  "deduplication": {
+    "A": {
+      "original": 19,
+      "deduplicated": 19,
+      "duplicates_removed": 0
+    },
+    "B": {
+      "original": 22,
+      "deduplicated": 22,
+      "duplicates_removed": 0
+    },
+    "C": {
+      "original": 23,
+      "deduplicated": 23,
+      "duplicates_removed": 0
+    },
+    "D": {
+      "original": 25,
+      "deduplicated": 24,
+      "duplicates_removed": 1
+    },
+    "E": {
+      "original": 32,
+      "deduplicated": 31,
+      "duplicates_removed": 1
+    },
+    "F": {
+      "original": 17,
+      "deduplicated": 16,
+      "duplicates_removed": 1
+    },
+    "G": {
+      "original": 17,
+      "deduplicated": 17,
+      "duplicates_removed": 0
+    },
+    "I": {
+      "original": 18,
+      "deduplicated": 18,
+      "duplicates_removed": 0
+    },
+    "K": {
+      "original": 29,
+      "deduplicated": 29,
+      "duplicates_removed": 0
+    },
+    "L": {
+      "original": 21,
+      "deduplicated": 21,
+      "duplicates_removed": 0
+    },
+    "M": {
+      "original": 12,
+      "deduplicated": 11,
+      "duplicates_removed": 1
+    },
+    "N": {
+      "original": 17,
+      "deduplicated": 17,
+      "duplicates_removed": 0
+    },
+    "O": {
+      "original": 25,
+      "deduplicated": 25,
+      "duplicates_removed": 0
+    },
+    "P": {
+      "original": 24,
+      "deduplicated": 24,
+      "duplicates_removed": 0
+    },
+    "Q": {
+      "original": 26,
+      "deduplicated": 25,
+      "duplicates_removed": 1
+    },
+    "R": {
+      "original": 24,
+      "deduplicated": 24,
+      "duplicates_removed": 0
+    },
+    "S": {
+      "original": 27,
+      "deduplicated": 27,
+      "duplicates_removed": 0
+    },
+    "T": {
+      "original": 26,
+      "deduplicated": 26,
+      "duplicates_removed": 0
+    },
+    "U": {
+      "original": 16,
+      "deduplicated": 16,
+      "duplicates_removed": 0
+    },
+    "V": {
+      "original": 22,
+      "deduplicated": 22,
+      "duplicates_removed": 0
+    },
+    "W": {
+      "original": 20,
+      "deduplicated": 20,
+      "duplicates_removed": 0
+    },
+    "X": {
+      "original": 17,
+      "deduplicated": 17,
+      "duplicates_removed": 0
+    },
+    "Z": {
+      "original": 19,
+      "deduplicated": 19,
+      "duplicates_removed": 0
+    }
+  },
+  "evaluation": {
+    "model": "Stratified 5-Fold k-NN",
+    "k": 3,
+    "total_evaluated": 493,
+    "total_correct": 367,
+    "overall_accuracy_percent": 74.44,
+    "per_class_accuracy": {
+      "A": {
+        "total": 19,
+        "correct": 15,
+        "accuracy": 78.94736842105263
+      },
+      "B": {
+        "total": 22,
+        "correct": 19,
+        "accuracy": 86.36363636363636
+      },
+      "C": {
+        "total": 23,
+        "correct": 21,
+        "accuracy": 91.30434782608695
+      },
+      "D": {
+        "total": 24,
+        "correct": 17,
+        "accuracy": 70.83333333333334
+      },
+      "E": {
+        "total": 31,
+        "correct": 18,
+        "accuracy": 58.06451612903226
+      },
+      "F": {
+        "total": 16,
+        "correct": 13,
+        "accuracy": 81.25
+      },
+      "G": {
+        "total": 17,
+        "correct": 16,
+        "accuracy": 94.11764705882352
+      },
+      "I": {
+        "total": 18,
+        "correct": 17,
+        "accuracy": 94.44444444444444
+      },
+      "K": {
+        "total": 29,
+        "correct": 26,
+        "accuracy": 89.65517241379311
+      },
+      "L": {
+        "total": 21,
+        "correct": 18,
+        "accuracy": 85.71428571428571
+      },
+      "M": {
+        "total": 11,
+        "correct": 8,
+        "accuracy": 72.72727272727273
+      },
+      "N": {
+        "total": 17,
+        "correct": 7,
+        "accuracy": 41.17647058823529
+      },
+      "O": {
+        "total": 25,
+        "correct": 19,
+        "accuracy": 76.0
+      },
+      "P": {
+        "total": 24,
+        "correct": 18,
+        "accuracy": 75.0
+      },
+      "Q": {
+        "total": 25,
+        "correct": 9,
+        "accuracy": 36.0
+      },
+      "R": {
+        "total": 24,
+        "correct": 18,
+        "accuracy": 75.0
+      },
+      "S": {
+        "total": 27,
+        "correct": 17,
+        "accuracy": 62.96296296296296
+      },
+      "T": {
+        "total": 26,
+        "correct": 19,
+        "accuracy": 73.07692307692307
+      },
+      "U": {
+        "total": 16,
+        "correct": 14,
+        "accuracy": 87.5
+      },
+      "V": {
+        "total": 22,
+        "correct": 20,
+        "accuracy": 90.9090909090909
+      },
+      "W": {
+        "total": 20,
+        "correct": 15,
+        "accuracy": 75.0
+      },
+      "X": {
+        "total": 17,
+        "correct": 9,
+        "accuracy": 52.94117647058824
+      },
+      "Z": {
+        "total": 19,
+        "correct": 14,
+        "accuracy": 73.68421052631578
+      }
+    },
+    "confusion_matrix": {
+      "A": {
+        "A": 15,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 1,
+        "I": 1,
+        "K": 1,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 1,
+        "Z": 0
+      },
+      "B": {
+        "A": 0,
+        "B": 19,
+        "C": 0,
+        "D": 1,
+        "E": 0,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 1,
+        "P": 0,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 1,
+        "X": 0,
+        "Z": 0
+      },
+      "C": {
+        "A": 0,
+        "B": 1,
+        "C": 21,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 1,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "D": {
+        "A": 0,
+        "B": 0,
+        "C": 1,
+        "D": 17,
+        "E": 0,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 1,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 4,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 1,
+        "Z": 0
+      },
+      "E": {
+        "A": 1,
+        "B": 1,
+        "C": 1,
+        "D": 0,
+        "E": 18,
+        "F": 0,
+        "G": 1,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 4,
+        "R": 1,
+        "S": 0,
+        "T": 2,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 1,
+        "Z": 1
+      },
+      "F": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 13,
+        "G": 0,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 1,
+        "O": 0,
+        "P": 1,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 1,
+        "Z": 0
+      },
+      "G": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 16,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 1,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "I": {
+        "A": 1,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0,
+        "I": 17,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "K": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 1,
+        "E": 1,
+        "F": 1,
+        "G": 0,
+        "I": 0,
+        "K": 26,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "L": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 0,
+        "L": 18,
+        "M": 0,
+        "N": 0,
+        "O": 1,
+        "P": 0,
+        "Q": 0,
+        "R": 0,
+        "S": 1,
+        "T": 0,
+        "U": 0,
+        "V": 1,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "M": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 8,
+        "N": 2,
+        "O": 0,
+        "P": 0,
+        "Q": 0,
+        "R": 1,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "N": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 2,
+        "F": 2,
+        "G": 0,
+        "I": 1,
+        "K": 0,
+        "L": 0,
+        "M": 2,
+        "N": 7,
+        "O": 0,
+        "P": 0,
+        "Q": 0,
+        "R": 2,
+        "S": 1,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "O": {
+        "A": 0,
+        "B": 2,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 19,
+        "P": 0,
+        "Q": 4,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "P": {
+        "A": 0,
+        "B": 0,
+        "C": 1,
+        "D": 3,
+        "E": 0,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 1,
+        "P": 18,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 1,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "Q": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 2,
+        "F": 0,
+        "G": 2,
+        "I": 1,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 7,
+        "P": 0,
+        "Q": 9,
+        "R": 1,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 3,
+        "Z": 0
+      },
+      "R": {
+        "A": 0,
+        "B": 1,
+        "C": 1,
+        "D": 0,
+        "E": 1,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 2,
+        "N": 1,
+        "O": 0,
+        "P": 0,
+        "Q": 0,
+        "R": 18,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "S": {
+        "A": 1,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 3,
+        "I": 0,
+        "K": 1,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 1,
+        "Q": 2,
+        "R": 0,
+        "S": 17,
+        "T": 1,
+        "U": 0,
+        "V": 0,
+        "W": 1,
+        "X": 0,
+        "Z": 0
+      },
+      "T": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 1,
+        "E": 2,
+        "F": 1,
+        "G": 0,
+        "I": 0,
+        "K": 2,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 1,
+        "R": 0,
+        "S": 0,
+        "T": 19,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "U": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 2,
+        "U": 14,
+        "V": 0,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "V": {
+        "A": 1,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 1,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 20,
+        "W": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "W": {
+        "A": 0,
+        "B": 1,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 1,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 0,
+        "R": 0,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 15,
+        "X": 0,
+        "Z": 3
+      },
+      "X": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 1,
+        "E": 2,
+        "F": 0,
+        "G": 1,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 0,
+        "P": 0,
+        "Q": 2,
+        "R": 1,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 0,
+        "X": 9,
+        "Z": 1
+      },
+      "Z": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 1,
+        "F": 0,
+        "G": 0,
+        "I": 0,
+        "K": 0,
+        "L": 0,
+        "M": 0,
+        "N": 0,
+        "O": 1,
+        "P": 0,
+        "Q": 0,
+        "R": 1,
+        "S": 0,
+        "T": 0,
+        "U": 0,
+        "V": 0,
+        "W": 2,
+        "X": 0,
+        "Z": 14
+      }
+    }
+  }
+}

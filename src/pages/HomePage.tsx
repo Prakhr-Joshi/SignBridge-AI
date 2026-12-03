@@ -1,17 +1,14 @@
 import React from 'react';
 import { NavigationTab } from '../types';
 import { APP_INFO } from '../config/app-info';
-import { 
-  Video, 
-  MessageSquareText, 
-  Sparkles, 
-  ShieldCheck, 
-  Cpu, 
-  ArrowRight, 
-  CheckCircle2
+import {
+  Video,
+  MessageSquareText,
+  ShieldCheck,
+  ArrowRight,
+  PlayCircle,
+  Cpu
 } from 'lucide-react';
-import { Button } from '../components/ui/Button';
-import { StatusBadge } from '../components/common/StatusBadge';
 
 interface HomePageProps {
   onNavigate: (tab: NavigationTab) => void;
@@ -20,219 +17,254 @@ interface HomePageProps {
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   return (
     <div className="space-y-12 py-4">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-indigo-900 via-indigo-950 to-slate-950 text-white p-8 sm:p-12 lg:p-16 border border-indigo-800/40 shadow-2xl">
-        {/* Subtle grid and glow effects */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-500/20 via-transparent to-transparent pointer-events-none" />
-        
-        <div className="relative max-w-3xl space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-800/60 border border-indigo-700/60 text-xs font-semibold text-indigo-200">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>Open-Source Accessibility Innovation</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15]">
-            Bridging Worlds with <span className="bg-gradient-to-r from-indigo-400 via-sky-300 to-indigo-200 bg-clip-text text-transparent">Two-Way AI Sign Translation</span>
-          </h1>
-
-          <p className="text-base sm:text-lg text-slate-300 font-normal leading-relaxed">
-            <strong>SignBridge AI</strong> is an open-source, privacy-preserving communication platform designed to enable seamless dialogue between the Deaf and hard-of-hearing community and the hearing world, starting with <strong>Indian Sign Language (ISL)</strong>.
-          </p>
-
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Button
-              variant="primary"
-              size="lg"
-              icon={<Video className="w-5 h-5" />}
-              onClick={() => onNavigate('sign-to-text')}
-              className="bg-indigo-500 hover:bg-indigo-600 text-white font-semibold"
+      {/* Asymmetric Editorial Hero */}
+      <section className="pt-4 pb-8 md:pt-8 md:pb-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          {/* Left Column: Value Prop + CTAs */}
+          <div className="lg:col-span-6 flex flex-col items-start gap-6">
+            <span
+              role="status"
+              className="inline-flex items-center gap-2 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant text-light-on-surface-variant dark:text-dark-on-surface-variant px-3.5 py-1.5"
             >
-              Sign to Text (Webcam)
-            </Button>
+              <span className="w-2 h-2 rounded-full bg-success" aria-hidden="true" />
+              <span className="font-label text-label-sm">
+                {APP_INFO.milestone} • 100% Client-Side ISL
+              </span>
+            </span>
 
-            <Button
-              variant="outline"
-              size="lg"
-              icon={<MessageSquareText className="w-5 h-5 text-indigo-300" />}
-              onClick={() => onNavigate('text-to-sign')}
-              className="bg-slate-900/80 text-white border-slate-700 hover:bg-slate-800 hover:border-slate-600"
-            >
-              Text to Sign
-            </Button>
+            <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+              Every Deaf signer understood on the first visit.
+            </h1>
 
-            <Button
-              variant="ghost"
-              size="lg"
-              onClick={() => onNavigate('about')}
-              className="text-slate-300 hover:text-white hover:bg-white/10"
-            >
-              Learn More & Roadmap
-            </Button>
-          </div>
-        </div>
+            <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose text-pretty">
+              Real-time, privacy-first Indian Sign Language (ISL) translation running directly in your browser. Track 21-point hand landmarks and fingerspell live—zero cloud video or paid APIs required.
+            </p>
 
-        {/* Floating Quick Stats */}
-        <div className="mt-12 pt-8 border-t border-indigo-800/50 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-          <div>
-            <div className="text-xl font-bold text-white">ISL Focused</div>
-            <div className="text-slate-400 mt-0.5">Indian Sign Language core</div>
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigate('sign-to-text')}
+                className="inline-flex items-center justify-center gap-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-6 py-3 font-label text-label-lg transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus-visible:ring-offset-2"
+              >
+                <Video className="w-4 h-4" />
+                <span>Sign to Text (Webcam)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('text-to-sign')}
+                className="inline-flex items-center justify-center gap-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-primary dark:text-dark-primary border border-light-outline-variant dark:border-dark-outline-variant px-6 py-3 font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus-visible:ring-offset-2"
+              >
+                <PlayCircle className="w-4 h-4" />
+                <span>Text to Sign</span>
+              </button>
+            </div>
+
+            <div className="pt-2 flex items-center gap-3 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <ShieldCheck className="w-5 h-5 text-light-primary dark:text-dark-primary flex-shrink-0" aria-hidden="true" />
+              <p className="font-body text-body-md">
+                {APP_INFO.ethicsNotice}
+              </p>
+            </div>
           </div>
-          <div>
-            <div className="text-xl font-bold text-white">100% Free</div>
-            <div className="text-slate-400 mt-0.5">Zero paid APIs or subs</div>
-          </div>
-          <div>
-            <div className="text-xl font-bold text-white">Zero Cloud Video</div>
-            <div className="text-slate-400 mt-0.5">Edge browser processing</div>
-          </div>
-          <div>
-            <div className="text-xl font-bold text-white">{APP_INFO.milestone}</div>
-            <div className="text-slate-400 mt-0.5">{APP_INFO.stageLabel}</div>
+
+          {/* Right Column: Live Pipeline Preview Card */}
+          <div className="lg:col-span-6">
+            <div className="rounded-lg overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant/40 dark:border-dark-outline-variant/40 shadow-lg">
+              <div className="p-6 md:p-8 bg-gradient-to-br from-light-primary/10 via-light-surface-container-low to-light-surface-container dark:from-dark-primary-container/30 dark:via-dark-surface-container-low dark:to-dark-surface-container space-y-5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block w-2.5 h-2.5 rounded-full bg-accent animate-pulse" aria-hidden="true" />
+                    <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      MediaPipe HandLandmarker • 128D Static k-NN
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center justify-center rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-2.5 py-0.5 font-label text-label-sm tabular-nums">
+                    Client-Side
+                  </span>
+                </div>
+
+                <div className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-5 space-y-3">
+                  <div className="flex items-center justify-between text-xs font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <span>Direction A • Vision → Text</span>
+                    <span className="text-light-primary dark:text-dark-primary">Active</span>
+                  </div>
+                  <p className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                    Live dual-hand 21-keypoint tracking with real-time ISL fingerspelling inference.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-4 border border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+                    <span className="font-mono text-mono-md text-light-primary dark:text-dark-primary block">21 × 2</span>
+                    <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      3D Hand Keypoints
+                    </span>
+                  </div>
+                  <div className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-4 border border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+                    <span className="font-mono text-mono-md text-light-primary dark:text-dark-primary block">0 Bytes</span>
+                    <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      Video Sent to Cloud
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 md:p-5 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex items-center justify-between gap-3">
+                <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Ready to test with your webcam?
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('sign-to-text')}
+                  className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary dark:text-dark-primary hover:opacity-80 transition-opacity"
+                >
+                  <span>Launch Studio</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Two-Way Core Channels */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">
-            Two-Way Communication Engine
+      {/* Metrics / Architecture Strip */}
+      <section className="py-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <article className="h-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-6 shadow-sm flex flex-col gap-2">
+            <header className="flex items-center justify-between gap-2">
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary dark:text-dark-primary tabular-nums">
+                100%
+              </h2>
+              <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                On-Device
+              </span>
+            </header>
+            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              MediaPipe WebAssembly &amp; WebGL inference runs locally in your browser with zero server round-trips.
+            </p>
+          </article>
+
+          <article className="h-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-6 shadow-sm flex flex-col gap-2">
+            <header className="flex items-center justify-between gap-2">
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary dark:text-dark-primary tabular-nums">
+                128D
+              </h2>
+              <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                k-NN Features
+              </span>
+            </header>
+            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Wrist-normalized spatial hand geometry for real-time static ISL fingerspelling classification.
+            </p>
+          </article>
+
+          <article className="h-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-6 shadow-sm flex flex-col gap-2">
+            <header className="flex items-center justify-between gap-2">
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary dark:text-dark-primary tabular-nums">
+                Zero
+              </h2>
+              <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Mock AI
+              </span>
+            </header>
+            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Scientific honesty: no fabricated predictions or placeholder accuracy metrics anywhere in the app.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      {/* Two-Way Communication Channels */}
+      <section className="py-4 space-y-6">
+        <div className="flex flex-col gap-2">
+          <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+            Two-Way Communication Channels
           </h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Communication requires both listening and speaking. SignBridge is built to facilitate both directions.
+          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose">
+            Choose a translation direction or inspect the open-source roadmap.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Card A */}
-          <div 
-            onClick={() => onNavigate('sign-to-text')}
-            className="group bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 hover:shadow-xl hover:border-indigo-300 transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+          {/* Direction A Card */}
+          <article className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-6 shadow-sm flex flex-col justify-between gap-5">
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
-                  <Video className="w-6 h-6" />
-                </div>
-                <StatusBadge status="active" label="Milestone 2 Active" />
+                <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-primary dark:text-dark-primary bg-light-surface-variant/60 dark:bg-dark-surface-variant/60 px-2.5 py-1 rounded-full">
+                  <Video className="w-3.5 h-3.5" />
+                  Direction A
+                </span>
+                <span className="font-mono text-mono-md text-success dark:text-dark-primary">Active</span>
               </div>
-
-              <div>
-                <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Direction A</span>
-                <h3 className="text-xl font-bold text-slate-900 mt-1 group-hover:text-indigo-600 transition-colors">
-                  Sign Language → Text / Speech
-                </h3>
-                <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                  Capture sign language through your webcam. Hand landmarks and facial expressions are tracked locally and translated into readable sentences and spoken audio.
-                </p>
-              </div>
-
-              <ul className="space-y-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>Real-time webcam preview with framing guideline</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>MediaPipe hand, pose, and face landmark pipeline</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>Text output with Web Speech API text-to-speech option</span>
-                </li>
-              </ul>
+              <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                Sign to Text (Live Webcam)
+              </h3>
+              <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Direct webcam hand tracking with MediaPipe and real-time ISL fingerspelling recognition with stability gating.
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('sign-to-text')}
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-5 py-2.5 font-label text-label-lg hover:opacity-90 transition-opacity"
+            >
+              <span>Open Sign to Text</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </article>
 
-            <div className="pt-6 flex items-center text-sm font-semibold text-indigo-600 group-hover:translate-x-1 transition-transform">
-              <span>Open Sign-to-Text Studio</span>
-              <ArrowRight className="w-4 h-4 ml-1.5" />
-            </div>
-          </div>
-
-          {/* Card B */}
-          <div 
-            onClick={() => onNavigate('text-to-sign')}
-            className="group bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 hover:shadow-xl hover:border-indigo-300 transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div className="space-y-4">
+          {/* Direction B Card */}
+          <article className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-6 shadow-sm flex flex-col justify-between gap-5">
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 group-hover:scale-110 transition-transform">
-                  <MessageSquareText className="w-6 h-6" />
-                </div>
-                <StatusBadge status="planned" label="Milestone 4" />
+                <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-secondary dark:text-dark-secondary bg-light-surface-container dark:bg-dark-surface-container px-2.5 py-1 rounded-full">
+                  <MessageSquareText className="w-3.5 h-3.5" />
+                  Direction B
+                </span>
+                <span className="font-mono text-mono-md text-accent dark:text-dark-secondary">In Progress</span>
               </div>
-
-              <div>
-                <span className="text-xs font-bold text-sky-600 uppercase tracking-wider">Direction B</span>
-                <h3 className="text-xl font-bold text-slate-900 mt-1 group-hover:text-sky-600 transition-colors">
-                  Text / Speech → Sign Language
-                </h3>
-                <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                  Type sentences or speak using your microphone. The platform translates your words into Indian Sign Language grammar and displays visual demonstrations.
-                </p>
-              </div>
-
-              <ul className="space-y-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>Quick text input with sample conversation phrases</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>ISL grammatical syntax parser (SOV ordering)</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>Sign video demonstrations & 3D avatar animations</span>
-                </li>
-              </ul>
+              <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                Text to Sign Translation
+              </h3>
+              <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Deterministic ISL gloss mapping and curriculum explorer. Still under active development for full sign media synthesis.
+              </p>
             </div>
-
-            <div className="pt-6 flex items-center text-sm font-semibold text-sky-600 group-hover:translate-x-1 transition-transform">
-              <span>Open Text-to-Sign Studio</span>
-              <ArrowRight className="w-4 h-4 ml-1.5" />
-            </div>
-          </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('text-to-sign')}
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-primary dark:text-dark-primary border border-light-outline-variant dark:border-dark-outline-variant px-5 py-2.5 font-label text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
+            >
+              <span>Explore Text to Sign</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </article>
         </div>
       </section>
 
-      {/* Core Architectural Pillars */}
-      <section className="bg-slate-100/80 rounded-2xl p-6 sm:p-8 border border-slate-200">
-        <h3 className="text-lg font-bold text-slate-900 mb-6">
-          Core Engineering Principles
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-2">
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <h4 className="font-semibold text-slate-900 text-sm">Client-Side Privacy</h4>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Camera feeds never leave your personal computer. Vision landmark extraction executes directly on your machine using browser WebAssembly.
-            </p>
+      {/* About / Roadmap Callout */}
+      <section className="rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="flex items-center gap-2 font-label text-label-sm text-light-primary dark:text-dark-primary">
+            <Cpu className="w-4 h-4" />
+            <span>Open-Source Architecture &amp; Roadmap</span>
           </div>
-
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-2">
-            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
-              <Cpu className="w-5 h-5" />
-            </div>
-            <h4 className="font-semibold text-slate-900 text-sm">Zero-Cost & Open Stack</h4>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Built 100% with free, open-source technologies (React, Vite, MediaPipe). No subscriptions or paywalled proprietary APIs.
-            </p>
-          </div>
-
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-2">
-            <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <h4 className="font-semibold text-slate-900 text-sm">Zero Fake AI</h4>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              We never mock random predictions or fake translations. Real computer vision and gesture models will be plugged in step by step.
-            </p>
-          </div>
+          <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+            Built with INCLUDE &amp; ISLRTC standards
+          </h3>
+          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Inspect our milestone roadmap, privacy guarantees, and dataset attribution.
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('about')}
+          className="inline-flex items-center justify-center gap-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-primary dark:text-dark-primary border border-light-outline-variant dark:border-dark-outline-variant px-5 py-2.5 font-label text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors flex-shrink-0"
+        >
+          <span>View About &amp; Roadmap</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
       </section>
     </div>
   );

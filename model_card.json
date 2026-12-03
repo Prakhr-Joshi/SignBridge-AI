@@ -1,0 +1,50 @@
+{
+  "model_details": {
+    "name": "SignBridge AI ISL Temporal Gesture Classifier",
+    "version": "1.0.0",
+    "created_at": "2026-11-29T00:00:00Z",
+    "framework": "Lightweight Temporal Dense Network (NumPy / Standard Library)",
+    "input_specification": {
+      "timesteps": 30,
+      "spatial_features_per_frame": 137,
+      "extracted_temporal_representation_dim": 274
+    },
+    "output_specification": {
+      "classes_count": 11,
+      "classes": [
+        "namaste",
+        "good",
+        "bad",
+        "stop",
+        "eat",
+        "water",
+        "help",
+        "book",
+        "time",
+        "thank_you",
+        "idle_noise"
+      ]
+    }
+  },
+  "training_data": {
+    "total_training_samples": 0,
+    "include_dataset_samples": 0,
+    "webcam_training_samples": 0,
+    "per_class_counts": {}
+  },
+  "evaluation_data_and_held_out_policy": {
+    "held_out_policy": "STRICT_WEBCAM_ONLY: source != 'INCLUDE'",
+    "held_out_webcam_samples": 0,
+    "held_out_webcam_accuracy": null,
+    "held_out_signers": [],
+    "per_class_accuracy": {}
+  },
+  "dataset_attribution_and_licensing": {
+    "dataset_name": "INCLUDE: A Large Scale Dataset for Indian Sign Language Recognition",
+    "authors": "Advaith Sridhar, Rohith Agaram, et al. (AI4Bharat, IIT Madras)",
+    "publication": "ACM Multimedia (ACM MM 2020)",
+    "dataset_license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "attribution_statement": "SignBridge AI utilizes video samples from the INCLUDE dataset developed by AI4Bharat under the CC BY 4.0 license.",
+    "leakage_prevention_note": "To ensure reliable real-world performance for Deaf users in diverse home and classroom environments, benchmark metrics are strictly computed on independent client-side webcam recordings rather than studio-collected training footage."
+  }
+}

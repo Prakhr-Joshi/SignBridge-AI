@@ -57,7 +57,12 @@ wheels/
 .pytest_cache/
 
 # Datasets, raw recordings, annotations and model checkpoints
-data/
+/data/
+!public/data/fingerspelling_samples.json
+training/raw_videos/
+training/models/
+fingerspelling/ISL_Dataset/
+*.task
 *.pth
 *.pt
 *.bin
@@ -66,6 +71,7 @@ data/
 *.h5
 *.weights
 *.parquet
+temp_mpl/
 
 # Media & large binary files (raw sign videos)
 *.mov
@@ -92,3 +98,6 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+fingerspelling_extra/
+.vercel/

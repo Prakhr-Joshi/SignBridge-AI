@@ -31,6 +31,7 @@ export interface ISLSignDefinition {
   instructionPrompt: string;
   officialSourceNote: string;
   regionalVariantNote?: string;
+  videoUrl?: string;
   isActive: boolean;
 }
 
